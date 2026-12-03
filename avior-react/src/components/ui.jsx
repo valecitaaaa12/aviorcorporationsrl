@@ -13,7 +13,7 @@ export function Logo({ size = 42 }) {
 }
 
 /** Sección revelada al hacer scroll (IntersectionObserver) */
-export function Reveal({ children, className = '', delay = 0 }) {
+export function Reveal({ children, className = '', delay = 0, style }) {
   const ref = useRef(null);
   const [visible, setVisible] = useState(false);
 
@@ -36,7 +36,7 @@ export function Reveal({ children, className = '', delay = 0 }) {
   }, []);
 
   return (
-    <div ref={ref} className={`reveal ${visible ? 'visible' : ''} ${className}`} style={{ transitionDelay: `${delay}ms` }}>
+    <div ref={ref} className={`reveal ${visible ? 'visible' : ''} ${className}`} style={{ transitionDelay: `${delay}ms`, ...style }}>
       {children}
     </div>
   );
