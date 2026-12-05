@@ -177,7 +177,7 @@ jobs:
   # 3) Terraform: crear o destruir la VM OCI
   # ==========================================================
   terraform:
-    name: Terraform · ${{ inputs.accion || 'desplegar' }} infraestructura OCI
+    name: Terraform · infraestructura OCI (crear o destruir)
     needs: [backend-tests, frontend-tests, e2e-tests, publish]
     if: |
       always() && !cancelled() &&
