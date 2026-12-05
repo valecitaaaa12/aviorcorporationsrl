@@ -1,0 +1,384 @@
+name: MAIN · Pruebas, Docker Hub, Terraform, Ansible y Cloudflare
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      accion:
+        description: "Acción de infraestructura"
+        required: true
+        default: desplegar
+        type: choice
+        options:
+          - desplegar
+          - destruir
+
+concurrency:
+  group: main-infra
+  cancel-in-progress: false
+
+env:
+  DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+
+jobs:
+  # ==========================================================
+  # 1) Pruebas automatizadas
+  # ==========================================================
+  backend-tests:
+    name: Backend · unitarias e integración
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: avior
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Tests unitarios + integración
+        run: npm test
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/avior
+          JWT_SECRET: avior-ci-secret
+
+  frontend-tests:
+    name: Frontend · unitarias y build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: avior-react
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: avior-react/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  e2e-tests:
+    name: E2E · Playwright (stack completo)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: avior
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: avior-react
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: |
+            avior-react/package-lock.json
+            backend/package-lock.json
+      - run: npm ci
+      - run: npm ci
+        working-directory: backend
+      - run: npx playwright install --with-deps chromium
+      - name: Ejecutar tests E2E
+        run: npm run test:e2e
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/avior
+          JWT_SECRET: avior-ci-secret
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-main
+          path: avior-react/playwright-report
+          retention-days: 7
+
+  # ==========================================================
+  # 2) Docker Hub (solo al desplegar)
+  # ==========================================================
+  publish:
+    name: Docker · build y push a Docker Hub
+    needs: [backend-tests, frontend-tests, e2e-tests]
+    if: github.event_name == 'push' || inputs.accion == 'desplegar'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Construir y publicar API
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/avior-api:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/avior-api:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.title=AVIOR API
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+
+      - name: Construir y publicar Frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./avior-react
+          file: ./avior-react/Dockerfile
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/avior-web:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/avior-web:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.title=AVIOR Web
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
+
+      - name: Resumen
+        run: |
+          echo "✅ Imágenes publicadas:"
+          echo "   - ${{ secrets.DOCKERHUB_USERNAME }}/avior-api:latest"
+          echo "   - ${{ secrets.DOCKERHUB_USERNAME }}/avior-web:latest"
+
+  # ==========================================================
+  # 3) Terraform: crear o destruir la VM OCI
+  # ==========================================================
+  terraform:
+    name: Terraform · ${{ inputs.accion || 'desplegar' }} infraestructura OCI
+    needs: [backend-tests, frontend-tests, e2e-tests, publish]
+    if: |
+      always() && !cancelled() &&
+      needs.backend-tests.result == 'success' &&
+      needs.frontend-tests.result == 'success' &&
+      needs.e2e-tests.result == 'success' &&
+      (needs.publish.result == 'success' ||
+       (needs.publish.result == 'skipped' && inputs.accion == 'destruir'))
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform
+    outputs:
+      public_ip: ${{ steps.output.outputs.public_ip }}
+      accion: ${{ steps.accion.outputs.accion }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.0
+
+      - name: Determinar acción
+        id: accion
+        run: |
+          if [ "${{ inputs.accion }}" = "destruir" ]; then
+            echo "accion=destruir" >> "$GITHUB_OUTPUT"
+          else
+            echo "accion=desplegar" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Preparar clave privada de OCI
+        env:
+          OCI_PRIVATE_KEY: ${{ secrets.OCI_PRIVATE_KEY }}
+        run: |
+          printf '%s' "$OCI_PRIVATE_KEY" > oci_api_key.pem
+          chmod 600 oci_api_key.pem
+
+      - name: Recuperar state de la última ejecución
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p state
+          RUN_ID=$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=terraform-state&per_page=1" \
+            --jq '.artifacts[0].workflow_run.id // empty' 2>/dev/null || true)
+          if [ -n "$RUN_ID" ]; then
+            echo "Descargando state del run $RUN_ID"
+            gh run download "$RUN_ID" -n terraform-state -D state 2>/dev/null || true
+            if [ -f state/terraform.tfstate ]; then
+              cp state/terraform.tfstate terraform.tfstate
+            fi
+          else
+            echo "No hay state previo; se parte de cero."
+          fi
+
+      - name: Terraform init
+        run: terraform init -input=false
+
+      - name: Terraform apply
+        if: steps.accion.outputs.accion == 'desplegar'
+        env:
+          TF_VAR_tenancy_ocid: ${{ secrets.OCI_TENANCY_OCID }}
+          TF_VAR_user_ocid: ${{ secrets.OCI_USER_OCID }}
+          TF_VAR_fingerprint: ${{ secrets.OCI_FINGERPRINT }}
+          TF_VAR_private_key_path: ${{ github.workspace }}/terraform/oci_api_key.pem
+          TF_VAR_region: ${{ secrets.OCI_REGION }}
+          TF_VAR_compartment_ocid: ${{ secrets.OCI_COMPARTMENT_OCID }}
+          TF_VAR_ssh_public_key: ${{ secrets.SSH_PUBLIC_KEY }}
+        run: terraform apply -auto-approve -input=false
+
+      - name: Terraform destroy
+        if: steps.accion.outputs.accion == 'destruir'
+        env:
+          TF_VAR_tenancy_ocid: ${{ secrets.OCI_TENANCY_OCID }}
+          TF_VAR_user_ocid: ${{ secrets.OCI_USER_OCID }}
+          TF_VAR_fingerprint: ${{ secrets.OCI_FINGERPRINT }}
+          TF_VAR_private_key_path: ${{ github.workspace }}/terraform/oci_api_key.pem
+          TF_VAR_region: ${{ secrets.OCI_REGION }}
+          TF_VAR_compartment_ocid: ${{ secrets.OCI_COMPARTMENT_OCID }}
+          TF_VAR_ssh_public_key: ${{ secrets.SSH_PUBLIC_KEY }}
+        run: |
+          if [ -f terraform.tfstate ]; then
+            terraform destroy -auto-approve -input=false
+          else
+            echo "No hay state: la infraestructura ya no existe."
+          fi
+
+      - name: Publicar IP pública
+        id: output
+        if: steps.accion.outputs.accion == 'desplegar'
+        run: echo "public_ip=$(terraform output -raw public_ip)" >> "$GITHUB_OUTPUT"
+
+      - name: Guardar state para futuras ejecuciones
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: terraform-state
+          path: terraform/terraform.tfstate
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 30
+
+      - name: Resumen de infraestructura
+        run: |
+          if [ "${{ steps.accion.outputs.accion }}" = "desplegar" ]; then
+            echo "🌐 IP pública: ${{ steps.output.outputs.public_ip }}"
+          else
+            echo "🧨 Infraestructura destruida."
+          fi
+
+  # ==========================================================
+  # 4) Ansible: configurar Docker, Git, firewall y VNC
+  # ==========================================================
+  configure:
+    name: Ansible · configurar VM (Docker, firewall, VNC)
+    needs: terraform
+    if: needs.terraform.outputs.accion == 'desplegar' && needs.terraform.outputs.public_ip != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar Ansible
+        run: pip install ansible
+
+      - name: Preparar llave SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          printf '%s' "$SSH_PRIVATE_KEY" > oci_key
+          chmod 600 oci_key
+
+      - name: Crear inventario
+        env:
+          PUBLIC_IP: ${{ needs.terraform.outputs.public_ip }}
+        run: |
+          printf '[avior]\n%s ansible_user=ubuntu ansible_ssh_private_key_file=%s/oci_key ansible_python_interpreter=/usr/bin/python3 ansible_ssh_common_args="-o StrictHostKeyChecking=no"\n' \
+            "$PUBLIC_IP" "$GITHUB_WORKSPACE" > ansible/inventory.ini
+
+      - name: Esperar a que la VM acepte SSH
+        env:
+          PUBLIC_IP: ${{ needs.terraform.outputs.public_ip }}
+        run: |
+          for i in $(seq 1 30); do
+            if ssh -i oci_key -o StrictHostKeyChecking=no -o ConnectTimeout=5 ubuntu@"$PUBLIC_IP" "echo ok"; then
+              break
+            fi
+            echo "Esperando SSH... ($i/30)"
+            sleep 10
+          done
+
+      - name: Ejecutar playbook
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          VNC_PASSWORD: ${{ secrets.VNC_PASSWORD }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+        run: ansible-playbook -i ansible/inventory.ini ansible/playbook.yml
+
+      - name: Verificar API desplegada
+        env:
+          PUBLIC_IP: ${{ needs.terraform.outputs.public_ip }}
+        run: |
+          for i in $(seq 1 24); do
+            if curl -fsS "http://$PUBLIC_IP/api/health"; then
+              echo "✅ API respondiendo"
+              exit 0
+            fi
+            echo "Esperando API... ($i/24)"
+            sleep 10
+          done
+          echo "❌ La API no respondió"
+          exit 1
+
+  # ==========================================================
+  # 5) Cloudflare: dominio → IP pública (o limpieza al destruir)
+  # ==========================================================
+  cloudflare:
+    name: Cloudflare · DNS del dominio
+    needs: [terraform, configure]
+    if: |
+      always() && !cancelled() &&
+      needs.terraform.result == 'success' &&
+      (needs.configure.result == 'success' || needs.terraform.outputs.accion == 'destruir')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Crear/actualizar registro DNS
+        if: needs.terraform.outputs.accion == 'desplegar'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+          CLOUDFLARE_RECORD_NAME: ${{ secrets.CLOUDFLARE_RECORD_NAME }}
+          PUBLIC_IP: ${{ needs.terraform.outputs.public_ip }}
+        run: bash scripts/cloudflare-dns.sh create
+
+      - name: Eliminar registro DNS
+        if: needs.terraform.outputs.accion == 'destruir'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+          CLOUDFLARE_RECORD_NAME: ${{ secrets.CLOUDFLARE_RECORD_NAME }}
+        run: bash scripts/cloudflare-dns.sh delete

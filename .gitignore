@@ -30,3 +30,22 @@ coverage/
 # Entorno
 .env
 .env.local
+.env.production
+
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+terraform/oci_api_key.pem
+terraform/terraform.tfvars
+crash.log
+
+# Pruebas
+playwright-report/
+test-results/
+blob-report/
+.playwright/
+
+# Ansible
+ansible/inventory.ini

@@ -97,9 +97,9 @@ export default function DashboardLayout() {
 
   const onLogout = () => { logout(); navigate('/login', { replace: true }); };
 
-  const onReset = () => {
+  const onReset = async () => {
     if (window.confirm('¿Resetear los datos de demostración? Se perderán los cambios locales.')) {
-      reset();
+      await reset();
       window.location.reload();
     }
   };

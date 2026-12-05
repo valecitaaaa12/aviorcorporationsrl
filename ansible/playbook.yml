@@ -1,0 +1,183 @@
+---
+# ============================================================
+#  AVIOR Corporation SRL — Configuración de la VM (Ubuntu 24.04)
+#  Instala Docker, Git, firewall (UFW + iptables), VNC
+#  y despliega el stack con Docker Compose.
+# ============================================================
+- name: Configurar VM de AVIOR (Docker, Git, Firewall, VNC)
+  hosts: all
+  become: true
+  vars:
+    allowed_tcp_ports: [22, 80, 443, 5900, 5901]
+    deploy_dir: /opt/avior
+    dockerhub_username: "{{ lookup('env', 'DOCKERHUB_USERNAME') | default('tinivalda', true) }}"
+    frontend_image: "{{ dockerhub_username }}/avior-web:latest"
+    backend_image: "{{ dockerhub_username }}/avior-api:latest"
+    vnc_password: "{{ lookup('env', 'VNC_PASSWORD') | default('avior-vnc-2026', true) }}"
+    postgres_password: "{{ lookup('env', 'POSTGRES_PASSWORD') | default('avior-postgres-2026', true) }}"
+    jwt_secret: "{{ lookup('env', 'JWT_SECRET') | default('avior-jwt-secret-2026', true) }}"
+
+  tasks:
+    - name: Actualizar índices de paquetes
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Instalar paquetes base (git, curl, ufw, iptables, jq)
+      ansible.builtin.apt:
+        name:
+          - git
+          - curl
+          - ufw
+          - iptables
+          - jq
+        state: present
+
+    - name: Instalar Docker con el script oficial
+      ansible.builtin.shell: curl -fsSL https://get.docker.com | sh
+      args:
+        creates: /usr/bin/docker
+
+    - name: Asegurar que Docker esté habilitado y corriendo
+      ansible.builtin.systemd:
+        name: docker
+        enabled: true
+        state: started
+
+    - name: Instalar plugin Docker Compose
+      ansible.builtin.apt:
+        name: docker-compose-plugin
+        state: present
+        update_cache: true
+
+    - name: Agregar usuario ubuntu al grupo docker
+      ansible.builtin.user:
+        name: ubuntu
+        groups: docker
+        append: true
+
+    # ---------------- Firewall (UFW) ----------------
+    - name: Permitir puertos en UFW
+      ansible.builtin.ufw:
+        rule: allow
+        port: "{{ item }}"
+        proto: tcp
+      loop: "{{ allowed_tcp_ports }}"
+
+    - name: Habilitar UFW con política por defecto deny
+      ansible.builtin.ufw:
+        state: enabled
+        policy: deny
+
+    # ---------------- Reglas explícitas de iptables ----------------
+    - name: Permitir puertos 22, 80 y 443 en iptables
+      ansible.builtin.shell: >
+        iptables -C INPUT -p tcp --dport {{ item }} -j ACCEPT 2>/dev/null ||
+        iptables -A INPUT -p tcp --dport {{ item }} -j ACCEPT
+      loop: [22, 80, 443]
+
+    # ---------------- VNC ----------------
+    - name: Instalar servidor VNC (TigerVNC)
+      ansible.builtin.apt:
+        name: tigervnc-standalone-server
+        state: present
+
+    - name: Crear directorio .vnc del usuario ubuntu
+      ansible.builtin.file:
+        path: /home/ubuntu/.vnc
+        state: directory
+        owner: ubuntu
+        group: ubuntu
+        mode: "0700"
+
+    - name: Configurar contraseña de VNC
+      ansible.builtin.shell: echo '{{ vnc_password }}' | vncpasswd -f > /home/ubuntu/.vnc/passwd && chmod 600 /home/ubuntu/.vnc/passwd
+      args:
+        creates: /home/ubuntu/.vnc/passwd
+
+    - name: Crear servicio del servidor VNC
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/vncserver.service
+        content: |
+          [Unit]
+          Description=TigerVNC server :1
+          After=network.target
+
+          [Service]
+          User=ubuntu
+          Type=forking
+          ExecStart=/usr/bin/vncserver :1 -localhost no -SecurityTypes VncAuth -PasswordFile /home/ubuntu/.vnc/passwd -Geometry 1280x800
+          ExecStop=/usr/bin/vncserver -kill :1
+          Restart=on-failure
+
+          [Install]
+          WantedBy=multi-user.target
+      notify: reiniciar vnc
+
+    - name: Habilitar servicio VNC
+      ansible.builtin.systemd:
+        name: vncserver
+        enabled: true
+        daemon_reload: true
+        state: started
+
+    # ---------------- Despliegue de AVIOR ----------------
+    - name: Crear directorio de despliegue
+      ansible.builtin.file:
+        path: "{{ deploy_dir }}"
+        state: directory
+        owner: ubuntu
+        group: ubuntu
+
+    - name: Copiar docker-compose.prod.yml
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../docker-compose.prod.yml"
+        dest: "{{ deploy_dir }}/docker-compose.yml"
+        owner: ubuntu
+        group: ubuntu
+
+    - name: Crear archivo .env con configuración de servicios
+      ansible.builtin.copy:
+        dest: "{{ deploy_dir }}/.env"
+        content: |
+          DOCKERHUB_USERNAME={{ dockerhub_username }}
+          POSTGRES_USER=postgres
+          POSTGRES_PASSWORD={{ postgres_password }}
+          POSTGRES_DB=avior
+          JWT_SECRET={{ jwt_secret }}
+        owner: ubuntu
+        group: ubuntu
+        mode: "0600"
+
+    - name: Login en Docker Hub
+      ansible.builtin.shell: |
+        echo '{{ lookup("env", "DOCKERHUB_TOKEN") }}' | docker login -u '{{ dockerhub_username }}' --password-stdin
+      no_log: true
+      changed_when: false
+      failed_when: false
+
+    - name: Descargar imágenes y levantar el stack
+      ansible.builtin.command: docker compose up -d --pull always
+      args:
+        chdir: "{{ deploy_dir }}"
+      environment:
+        DOCKERHUB_USERNAME: "{{ dockerhub_username }}"
+      changed_when: true
+
+    - name: Verificar que los contenedores estén corriendo
+      ansible.builtin.command: docker compose ps
+      args:
+        chdir: "{{ deploy_dir }}"
+      register: compose_ps
+      changed_when: false
+
+    - name: Mostrar estado de los contenedores
+      ansible.builtin.debug:
+        var: compose_ps.stdout_lines
+
+  handlers:
+    - name: reiniciar vnc
+      ansible.builtin.systemd:
+        name: vncserver
+        state: restarted
+        daemon_reload: true

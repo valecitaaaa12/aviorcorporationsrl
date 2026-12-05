@@ -29,17 +29,14 @@ export default function Login() {
     setError('');
   };
 
-  const onSubmit = (e) => {
+  const onSubmit = async (e) => {
     e.preventDefault();
     setCargando(true);
     setError('');
-    // Simula una breve latencia de red para una experiencia realista
-    setTimeout(() => {
-      const res = login(email, pass);
-      setCargando(false);
-      if (res.ok) navigate('/dashboard', { replace: true });
-      else setError(res.error);
-    }, 450);
+    const res = await login(email, pass);
+    setCargando(false);
+    if (res.ok) navigate('/dashboard', { replace: true });
+    else setError(res.error);
   };
 
   return (

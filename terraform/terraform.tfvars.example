@@ -1,0 +1,11 @@
+# Copia este archivo como terraform.tfvars y completa los valores.
+tenancy_ocid       = "ocid1.tenancy.oc1..xxxxx"
+user_ocid          = "ocid1.user.oc1..xxxxx"
+fingerprint        = "aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99"
+private_key_path   = "oci_api_key.pem"
+region             = "us-ashburn-1"
+compartment_ocid   = "ocid1.compartment.oc1..xxxxx"
+ssh_public_key     = "ssh-rsa AAAA... usuario@equipo"
+instance_shape     = "VM.Standard.E2.1.Micro"
+vm_display_name    = "avior-vm"
+project_name       = "avior"
