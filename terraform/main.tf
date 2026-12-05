@@ -169,9 +169,18 @@ resource "oci_core_subnet" "private" {
 # ------------------------------------------------------------
 resource "oci_core_instance" "avior" {
   compartment_id      = var.compartment_ocid
-  availability_domain  = data.oci_identity_availability_domains.ads.availability_domains[0].name
+  availability_domain  = data.oci_identity_availability_domains.ads.availability_domains[var.availability_domain_index].name
   display_name         = var.vm_display_name
   shape                = var.instance_shape
+
+  # Los shapes Flex (A1.Flex, E4.Flex) requieren shape_config
+  dynamic "shape_config" {
+    for_each = can(regex("Flex", var.instance_shape)) ? [1] : []
+    content {
+      ocpus         = var.instance_ocpus
+      memory_in_gbs = var.instance_memory_in_gbs
+    }
+  }
 
   create_vnic_details {
     subnet_id        = oci_core_subnet.public.id

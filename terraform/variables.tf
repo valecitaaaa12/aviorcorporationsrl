@@ -37,8 +37,26 @@ variable "ssh_public_key" {
 
 variable "instance_shape" {
   type        = string
-  description = "Shape de la instancia (E2.1.Micro es Always Free)"
+  description = "Shape de la instancia (E2.1.Micro y A1.Flex son Always Free)"
   default     = "VM.Standard.E2.1.Micro"
+}
+
+variable "instance_ocpus" {
+  type        = number
+  description = "OCPUs para shapes Flex (A1.Flex / E4.Flex)"
+  default     = 1
+}
+
+variable "instance_memory_in_gbs" {
+  type        = number
+  description = "Memoria en GB para shapes Flex (A1.Flex / E4.Flex)"
+  default     = 6
+}
+
+variable "availability_domain_index" {
+  type        = number
+  description = "Índice del Availability Domain a usar (0, 1, 2...)"
+  default     = 0
 }
 
 variable "vcn_cidr" {
