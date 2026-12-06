@@ -172,7 +172,7 @@ terraform destroy -auto-approve
 | `SSH_PRIVATE_KEY` | Clave privada correspondiente |
 | `CLOUDFLARE_API_TOKEN` | Token con permiso DNS:Edit |
 | `CLOUDFLARE_ZONE_ID` | ID de la zona del dominio |
-| `CLOUDFLARE_RECORD_NAME` | Dominio/subdominio (p. ej. `avior.midominio.com`) |
+| `CLOUDFLARE_RECORD_NAME` | Dominio/subdominio (p. ej. `avior.com.bo`) |
 | `POSTGRES_PASSWORD` | Contraseña de PostgreSQL en producción |
 | `JWT_SECRET` | Secreto de firma de tokens |
 | `VNC_PASSWORD` | Contraseña del servidor VNC |
@@ -186,7 +186,8 @@ terraform destroy -auto-approve
 - Subred pública `10.0.1.0/24` con Internet Gateway e IP pública
 - Subred privada `10.0.2.0/24`
 - Security List: 22 (SSH), 80 (HTTP), 443 (HTTPS), 5900-5901 (VNC), ICMP
-- VM **Ubuntu 24.04** (`VM.Standard.E2.1.Micro`, Always Free)
+- VM **Ubuntu 24.04** (`VM.Standard.E2.1.Micro`, Always Free). Si Oracle no tiene
+  capacidad, el pipeline reintenta con `A1.Flex`, `E4.Flex` y `E3.Flex`.
 
 ```bash
 cd terraform
@@ -215,6 +216,24 @@ PUBLIC_IP=$(cd terraform && terraform output -raw public_ip)
 PUBLIC_IP=$PUBLIC_IP bash scripts/cloudflare-dns.sh create
 bash scripts/cloudflare-dns.sh delete   # al destruir
 ```
+
+---
+
+## Despliegue actual
+
+| Elemento | Valor |
+| --- | --- |
+| URL por IP | `http://147.15.104.68` |
+| Dominio | `avior.com.bo` (registro A proxied en Cloudflare) |
+| API | `http://147.15.104.68/api/health` |
+| VNC | `147.15.104.68:5901` |
+| Región OCI | `sa-saopaulo-1` |
+| Shape desplegado | `VM.Standard.E3.Flex` (1 OCPU / 1 GB + swap 2 GB) |
+| Nameservers | `aleena.ns.cloudflare.com`, `carmelo.ns.cloudflare.com` |
+
+> **Delegación pendiente:** para que `avior.com.bo` resuelva en Internet hay que
+> registrar el dominio en [NIC Bolivia](https://www.nic.bo) y configurar esos dos
+> nameservers. Mientras tanto el sitio funciona por la IP pública.
 
 ---
 
