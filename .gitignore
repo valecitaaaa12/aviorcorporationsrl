@@ -41,6 +41,7 @@ coverage/
 terraform/oci_api_key.pem
 .oci_api_key.pem
 .oci_api_key.pem.pub
+.oci_api_key.pem.pub.pem
 .oci_public_key.txt
 terraform/terraform.tfvars
 crash.log

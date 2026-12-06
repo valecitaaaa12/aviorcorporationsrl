@@ -38,6 +38,17 @@
       args:
         creates: /usr/bin/docker
 
+    - name: Configurar swap de 2 GB (evita OOM con PostgreSQL y Node)
+      ansible.builtin.shell: |
+        if [ ! -f /swapfile ]; then
+          fallocate -l 2G /swapfile
+          chmod 600 /swapfile
+          mkswap /swapfile
+        fi
+        swapon --show | grep -q /swapfile || swapon /swapfile
+        grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+      changed_when: false
+
     - name: Asegurar que Docker esté habilitado y corriendo
       ansible.builtin.systemd:
         name: docker
@@ -77,9 +88,14 @@
       loop: [22, 80, 443]
 
     # ---------------- VNC ----------------
-    - name: Instalar servidor VNC (TigerVNC)
+    - name: Instalar servidor VNC (TigerVNC) y escritorio ligero
       ansible.builtin.apt:
-        name: tigervnc-standalone-server
+        name:
+          - tigervnc-standalone-server
+          - openbox
+          - xterm
+          - x11-xserver-utils
+          - dbus-x11
         state: present
 
     - name: Crear directorio .vnc del usuario ubuntu
@@ -95,6 +111,26 @@
       args:
         creates: /home/ubuntu/.vnc/passwd
 
+    - name: Asegurar propietario del archivo de contraseña de VNC
+      ansible.builtin.file:
+        path: /home/ubuntu/.vnc/passwd
+        owner: ubuntu
+        group: ubuntu
+        mode: "0600"
+
+    - name: Crear script de inicio de sesión VNC (openbox + xterm)
+      ansible.builtin.copy:
+        dest: /home/ubuntu/.vnc/xstartup
+        owner: ubuntu
+        group: ubuntu
+        mode: "0755"
+        content: |
+          #!/bin/sh
+          unset SESSION_MANAGER
+          unset DBUS_SESSION_BUS_ADDRESS
+          openbox-session &
+          exec xterm -geometry 100x28+40+40
+
     - name: Crear servicio del servidor VNC
       ansible.builtin.copy:
         dest: /etc/systemd/system/vncserver.service
@@ -106,7 +142,7 @@
           [Service]
           User=ubuntu
           Type=forking
-          ExecStart=/usr/bin/vncserver :1 -localhost no -SecurityTypes VncAuth -PasswordFile /home/ubuntu/.vnc/passwd -Geometry 1280x800
+          ExecStart=/usr/bin/vncserver :1 -localhost no -SecurityTypes VncAuth -PasswordFile /home/ubuntu/.vnc/passwd -geometry 1280x800
           ExecStop=/usr/bin/vncserver -kill :1
           Restart=on-failure
 
