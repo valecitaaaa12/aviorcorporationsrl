@@ -247,28 +247,31 @@ jobs:
           TF_VAR_compartment_ocid: ${{ secrets.OCI_COMPARTMENT_OCID }}
           TF_VAR_ssh_public_key: ${{ secrets.SSH_PUBLIC_KEY }}
         run: |
-          # Oracle a veces no tiene capacidad del shape gratuito en un AD.
-          # Se reintenta con E2.1.Micro en cada AD y luego con A1.Flex / E4.Flex.
+          # Oracle suele responder "Out of host capacity" en horas pico.
+          # Se prueba una lista de shapes y se reintenta cada minuto.
           intentar() {
-            echo "==> Intento con shape=$1 en availability_domain_index=$2"
-            if TF_VAR_instance_shape="$1" TF_VAR_availability_domain_index="$2" \
+            echo "==> Intento con shape=$1 (${2} OCPU / ${3} GB)"
+            if TF_VAR_instance_shape="$1" TF_VAR_instance_ocpus="$2" TF_VAR_instance_memory_in_gbs="$3" \
                terraform apply -auto-approve -input=false; then
-              echo "✅ Infraestructura creada con shape=$1 AD=$2"
+              echo "✅ Infraestructura creada con shape=$1"
               return 0
             fi
-            echo "⚠️  Sin capacidad con shape=$1 AD=$2; se reintenta."
+            echo "⚠️  Sin capacidad con shape=$1; se prueba otro."
             return 1
           }
 
-          for ad in 0 1 2; do
-            intentar "VM.Standard.E2.1.Micro" "$ad" && exit 0
+          for ronda in $(seq 1 15); do
+            echo "========== Ronda $ronda de 15 =========="
+            intentar "VM.Standard.E2.1.Micro" 1 1 && exit 0
+            intentar "VM.Standard.A1.Flex"  1 6 && exit 0
+            intentar "VM.Standard.E4.Flex"  1 1 && exit 0
+            intentar "VM.Standard.E3.Flex"  1 1 && exit 0
+            intentar "VM.Standard.E5.Flex"  1 1 && exit 0
+            echo "Sin capacidad en esta ronda; esperando 60 s..."
+            sleep 60
           done
-          for ad in 0 1 2; do
-            intentar "VM.Standard.A1.Flex" "$ad" && exit 0
-          done
-          intentar "VM.Standard.E4.Flex" 0 && exit 0
 
-          echo "❌ No se pudo crear la VM en ningún shape/AD disponible."
+          echo "❌ No se pudo crear la VM: sin capacidad en ningún shape tras 15 rondas."
           exit 1
 
       - name: Terraform destroy
