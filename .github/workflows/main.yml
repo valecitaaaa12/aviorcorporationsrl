@@ -248,7 +248,8 @@ jobs:
           TF_VAR_ssh_public_key: ${{ secrets.SSH_PUBLIC_KEY }}
         run: |
           # Oracle suele responder "Out of host capacity" en horas pico.
-          # Se prueba una lista de shapes y se reintenta cada minuto.
+          # Si ya existe una instancia, se aplica sin cambiar de shape.
+          # Si no existe, se prueba una lista de shapes y se reintenta cada minuto.
           intentar() {
             echo "==> Intento con shape=$1 (${2} OCPU / ${3} GB)"
             if TF_VAR_instance_shape="$1" TF_VAR_instance_ocpus="$2" TF_VAR_instance_memory_in_gbs="$3" \
@@ -259,6 +260,12 @@ jobs:
             echo "⚠️  Sin capacidad con shape=$1; se prueba otro."
             return 1
           }
+
+          if terraform output -raw public_ip > /dev/null 2>&1; then
+            echo "La VM ya existe; se aplica la configuración actual sin recrearla."
+            terraform apply -auto-approve -input=false
+            exit $?
+          fi
 
           for ronda in $(seq 1 15); do
             echo "========== Ronda $ronda de 15 =========="
@@ -332,8 +339,10 @@ jobs:
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
         run: |
-          printf '%s' "$SSH_PRIVATE_KEY" > oci_key
+          # Normaliza saltos de línea (CRLF -> LF) y asegura el salto final
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > oci_key
           chmod 600 oci_key
+          ssh-keygen -y -f oci_key > /dev/null && echo "Llave SSH válida"
 
       - name: Crear inventario
         env:
@@ -347,12 +356,15 @@ jobs:
           PUBLIC_IP: ${{ needs.terraform.outputs.public_ip }}
         run: |
           for i in $(seq 1 30); do
-            if ssh -i oci_key -o StrictHostKeyChecking=no -o ConnectTimeout=5 ubuntu@"$PUBLIC_IP" "echo ok"; then
-              break
+            if ssh -i oci_key -o StrictHostKeyChecking=no -o ConnectTimeout=5 -o BatchMode=yes ubuntu@"$PUBLIC_IP" "echo ok"; then
+              echo "✅ SSH disponible"
+              exit 0
             fi
             echo "Esperando SSH... ($i/30)"
             sleep 10
           done
+          echo "❌ La VM no aceptó SSH tras 5 minutos"
+          exit 1
 
       - name: Ejecutar playbook
         env:

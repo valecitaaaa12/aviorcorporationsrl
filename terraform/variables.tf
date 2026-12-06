@@ -37,20 +37,20 @@ variable "ssh_public_key" {
 
 variable "instance_shape" {
   type        = string
-  description = "Shape de la instancia (E2.1.Micro y A1.Flex son Always Free)"
-  default     = "VM.Standard.E2.1.Micro"
+  description = "Shape de la instancia (el pipeline prueba E2.1.Micro/A1.Flex y cae a E3.Flex si no hay capacidad)"
+  default     = "VM.Standard.E3.Flex"
 }
 
 variable "instance_ocpus" {
   type        = number
-  description = "OCPUs para shapes Flex (A1.Flex / E4.Flex)"
+  description = "OCPUs para shapes Flex (A1.Flex / E3.Flex / E4.Flex)"
   default     = 1
 }
 
 variable "instance_memory_in_gbs" {
   type        = number
-  description = "Memoria en GB para shapes Flex (A1.Flex / E4.Flex)"
-  default     = 6
+  description = "Memoria en GB para shapes Flex (A1.Flex / E3.Flex / E4.Flex)"
+  default     = 1
 }
 
 variable "availability_domain_index" {
