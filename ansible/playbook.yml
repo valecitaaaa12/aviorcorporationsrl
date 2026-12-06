@@ -81,11 +81,34 @@
         policy: deny
 
     # ---------------- Reglas explícitas de iptables ----------------
-    - name: Permitir puertos 22, 80 y 443 en iptables
+    # La imagen Ubuntu de OCI trae /etc/iptables/rules.v4 con un REJECT final
+    # que se aplica antes de las cadenas de UFW y bloquea VNC (5901).
+    # UFW pasa a ser el único gestor del firewall.
+    - name: Deshabilitar netfilter-persistent (UFW gestiona el firewall)
+      ansible.builtin.systemd:
+        name: netfilter-persistent
+        enabled: false
+        state: stopped
+      failed_when: false
+
+    - name: Eliminar la regla REJECT heredada que bloquea VNC
+      ansible.builtin.shell: |
+        while iptables -C INPUT -j REJECT --reject-with icmp-host-prohibited 2>/dev/null; do
+          iptables -D INPUT -j REJECT --reject-with icmp-host-prohibited
+        done
+        sed -i 's|^-A INPUT -j REJECT --reject-with icmp-host-prohibited|# &|' /etc/iptables/rules.v4 || true
+      changed_when: false
+
+    - name: Asegurar reglas ACCEPT para SSH, HTTP, HTTPS y VNC
       ansible.builtin.shell: >
         iptables -C INPUT -p tcp --dport {{ item }} -j ACCEPT 2>/dev/null ||
         iptables -A INPUT -p tcp --dport {{ item }} -j ACCEPT
-      loop: [22, 80, 443]
+      loop: [22, 80, 443, 5900, 5901]
+      changed_when: false
+
+    - name: Recargar UFW para consolidar las reglas
+      ansible.builtin.command: ufw reload
+      changed_when: false
 
     # ---------------- VNC ----------------
     - name: Instalar servidor VNC (TigerVNC) y escritorio ligero
