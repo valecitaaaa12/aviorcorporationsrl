@@ -10,9 +10,12 @@ set -euo pipefail
 DEPLOY_DIR="/opt/avior"
 REPO_URL="${REPO_URL:-https://github.com/valecitaaaa12/aviorcorporationsrl.git}"
 DOCKERHUB_USERNAME="${DOCKERHUB_USERNAME:-tinivalda}"
-POSTGRES_PASSWORD="${POSTGRES_PASSWORD:-avior-postgres-2026}"
-JWT_SECRET="${JWT_SECRET:-avior-jwt-secret-2026}"
-VNC_PASSWORD="${VNC_PASSWORD:-avior-vnc-2026}"
+: "${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD como secreto (mínimo 16 caracteres)}"
+: "${JWT_SECRET:?Define JWT_SECRET como secreto (mínimo 32 caracteres)}"
+: "${VNC_PASSWORD:?Define VNC_PASSWORD como secreto (mínimo 8 caracteres)}"
+(( ${#POSTGRES_PASSWORD} >= 16 )) || { echo "POSTGRES_PASSWORD debe tener al menos 16 caracteres" >&2; exit 1; }
+(( ${#JWT_SECRET} >= 32 )) || { echo "JWT_SECRET debe tener al menos 32 caracteres" >&2; exit 1; }
+(( ${#VNC_PASSWORD} >= 8 )) || { echo "VNC_PASSWORD debe tener al menos 8 caracteres" >&2; exit 1; }
 
 export DEBIAN_FRONTEND=noninteractive
 
@@ -29,7 +32,7 @@ systemctl enable --now docker
 usermod -aG docker ubuntu || true
 
 echo "==> Configurando firewall (UFW)"
-for port in 22 80 443 5900 5901; do
+for port in 22 80 443; do
   ufw allow "${port}/tcp"
 done
 ufw --force enable
@@ -54,7 +57,7 @@ After=network.target
 [Service]
 User=ubuntu
 Type=forking
-ExecStart=/usr/bin/vncserver :1 -localhost no -SecurityTypes VncAuth -PasswordFile /home/ubuntu/.vnc/passwd -Geometry 1280x800
+ExecStart=/usr/bin/vncserver :1 -localhost yes -SecurityTypes VncAuth -PasswordFile /home/ubuntu/.vnc/passwd -Geometry 1280x800
 ExecStop=/usr/bin/vncserver -kill :1
 Restart=on-failure
 
@@ -93,4 +96,4 @@ fi
 docker compose up -d --pull always
 
 echo "==> AVIOR desplegado. HTTP: http://${PUBLIC_IP:-<IP_PUBLICA>}"
-echo "==> VNC: ${PUBLIC_IP:-<IP_PUBLICA>}:5900"
+echo "==> VNC seguro: conéctate por túnel SSH a localhost:5901"

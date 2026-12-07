@@ -166,7 +166,7 @@ terraform destroy -auto-approve
 | `OCI_USER_OCID` | OCID del usuario |
 | `OCI_FINGERPRINT` | Fingerprint de la API key |
 | `OCI_PRIVATE_KEY` | Contenido de la clave privada PEM |
-| `OCI_REGION` | Región OCI (p. ej. `us-ashburn-1`) |
+| `OCI_REGION` | Región OCI (el despliegue actual usa `sa-saopaulo-1`) |
 | `OCI_COMPARTMENT_OCID` | Compartment del proyecto |
 | `SSH_PUBLIC_KEY` | Clave pública para la VM |
 | `SSH_PRIVATE_KEY` | Clave privada correspondiente |
@@ -185,9 +185,11 @@ terraform destroy -auto-approve
 - VCN `10.0.0.0/16`
 - Subred pública `10.0.1.0/24` con Internet Gateway e IP pública
 - Subred privada `10.0.2.0/24`
-- Security List: 22 (SSH), 80 (HTTP), 443 (HTTPS), 5900-5901 (VNC), ICMP
-- VM **Ubuntu 24.04** (`VM.Standard.E2.1.Micro`, Always Free). Si Oracle no tiene
-  capacidad, el pipeline reintenta con `A1.Flex`, `E4.Flex` y `E3.Flex`.
+- Security List declarativa: 22 (SSH), 80 (HTTP), 443 (HTTPS), ICMP; VNC no se expone. La regla ya aplicada en OCI requiere sincronización.
+- VM **Ubuntu 24.04** con shapes Always Free (`VM.Standard.E2.1.Micro` o
+  `VM.Standard.A1.Flex`). El pipeline reintenta solo esos shapes; si no hay
+  capacidad, falla sin crear una VM facturable. Las imágenes Docker se publican
+  para AMD64 y ARM64.
 
 ```bash
 cd terraform
@@ -202,13 +204,21 @@ terraform output public_ip
 ```bash
 ansible-playbook -i ansible/inventory.ini ansible/playbook.yml
 ```
-Instala Docker + Compose, Git, UFW e iptables, configura VNC y despliega
+Instala Docker + Compose, Git, UFW e iptables, configura VNC ligado a localhost y despliega
 `docker-compose.prod.yml` en `/opt/avior`.
 
 Alternativa sin Ansible:
 ```bash
-sudo DOCKERHUB_USERNAME=tinivalda bash scripts/setup-vm.sh
+sudo env DOCKERHUB_USERNAME=tinivalda \
+  POSTGRES_PASSWORD='<secreto de 16+ caracteres>' \
+  JWT_SECRET='<secreto de 32+ caracteres>' \
+  VNC_PASSWORD='<secreto de 8+ caracteres>' \
+  bash scripts/setup-vm.sh
 ```
+
+El servidor VNC no se publica en Internet. Para acceder, abre un túnel SSH:
+`ssh -L 5901:127.0.0.1:5901 ubuntu@<IP_PUBLICA>` y conecta tu cliente VNC a
+`127.0.0.1:5901`.
 
 ### Cloudflare (`scripts/cloudflare-dns.sh`)
 ```bash
@@ -227,17 +237,22 @@ bash scripts/cloudflare-dns.sh delete   # al destruir
 | URL temporal | `http://147.15.104.68.sslip.io` |
 | Dominio | `avior.com.bo` (zona y registro A proxied en Cloudflare; pendiente de registro en NIC Bolivia) |
 | API | `http://147.15.104.68/api/health` |
-| VNC | `147.15.104.68:5901` |
+| VNC | Configuración objetivo: localhost por túnel SSH; la regla VNC pública actual queda pendiente de aplicar |
 | Región OCI | `sa-saopaulo-1` |
-| Shape desplegado | `VM.Standard.E3.Flex` (1 OCPU / 1 GB + swap 2 GB) |
+| Shape desplegado | `VM.Standard.E3.Flex` (1 OCPU / 1 GB; VM existente, verificar costos y planificar migración antes de cambiarla) |
 | Nameservers | `aleena.ns.cloudflare.com`, `carmelo.ns.cloudflare.com` |
+> **Hallazgo de consola OCI/Cloudflare (7/12/2026):** `avior-vm` está activa en `147.15.104.68` (Ubuntu 24.04); también permanece activa una VM anterior `avior-web` en `150.230.69.130`. La lista de seguridad aplicada todavía permite VNC `5900-5901` desde `0.0.0.0/0`; el Terraform actualizado elimina esa apertura y Ansible liga VNC a localhost, pero falta desplegar la corrección. La zona Cloudflare está **pending**, usa SSL/TLS **Flexible** y todavía no muestra certificado de borde; el dominio no registrado impide activarlo.
 
-> **Estado del dominio (verificado el 6/12/2026):** `avior.com.bo` aún **no está
-> registrado**; el whois de NIC Bolivia devuelve “Nombre de dominio no
-> registrado”. La zona y el registro A ya existen en Cloudflare. Para activarlo
-> hay que registrarlo en [NIC Bolivia](https://www.nic.bo) (Bs 280/año) y
-> asignar los dos nameservers. Mientras tanto el sitio funciona por IP y por la
-> URL temporal. Ver [`docs/DOMINIO.md`](docs/DOMINIO.md).
+El `VM.Standard.E3.Flex` que ya está ejecutándose no aparece entre los shapes Always Free publicados por Oracle. Revisa Billing antes de conservarlo; las creaciones nuevas quedan limitadas a `VM.Standard.E2.1.Micro` o `VM.Standard.A1.Flex` ([recursos Always Free de OCI](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)).
+
+> **Estado verificado el 7/12/2026:** `avior.com.bo` sigue sin resolver
+> (NXDOMAIN en 8.8.8.8); la consulta oficial WHOIS del 6/12 devolvió “Nombre de
+> dominio no registrado”. La zona y el registro A ya existen en Cloudflare.
+> La IP y el hostname temporal responden HTTP 200, incluida la API
+> `/api/health`. Para activar el dominio, el titular debe registrarlo en
+> [NIC Bolivia](https://nic.bo) (categoría `.com.bo`, tercer nivel, Bs 280/año)
+> y delegarlo a los dos nameservers indicados arriba. Ver [`docs/DOMINIO.md`](docs/DOMINIO.md)
+> para el procedimiento oficial paso a paso.
 
 ---
 
@@ -271,3 +286,10 @@ backend activo, toda la información se carga y persiste en PostgreSQL.
 ## Autor
 
 **Natalia Valentina Valda Ibáñez** — Proyecto Integrador AVIOR Corporation S.R.L.
+
+## Entregables de las prácticas
+
+Los documentos finales de entrega están incluidos en [`docs/entregables/`](docs/entregables/):
+
+- [Proyecto Integrador (APA 7)](docs/entregables/Proyecto_Integrador_AVIOR_APA7_Valda.docx)
+- [Práctica 4.2: Pipeline CI/CD](docs/entregables/Practica_4.2_AVIOR_Pipeline_Valda.docx)

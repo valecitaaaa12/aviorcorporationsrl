@@ -23,10 +23,16 @@ PROXIED="${CLOUDFLARE_PROXIED:-true}"
 auth=(-H "Authorization: Bearer ${TOKEN}" -H "Content-Type: application/json")
 
 # Busca el registro A existente
-RESPONSE=$(curl -sS -X GET \
-  "${auth[@]}" \
-  "${API}/zones/${ZONE}/dns_records?type=A&name=${NAME}")
-RECORD_ID=$(echo "${RESPONSE}" | jq -r '.result[0].id // empty')
+RESPONSE=$(curl -fsS -G "${auth[@]}" \
+  --data-urlencode "type=A" \
+  --data-urlencode "name=${NAME}" \
+  "${API}/zones/${ZONE}/dns_records")
+if ! jq -e '.success == true' >/dev/null <<<"${RESPONSE}"; then
+  echo "❌ Cloudflare rechazó la consulta del registro ${NAME}:" >&2
+  jq -c '.errors // .' <<<"${RESPONSE}" >&2
+  exit 1
+fi
+RECORD_ID=$(jq -r '.result[0].id // empty' <<<"${RESPONSE}")
 
 if [ "${ACTION}" = "delete" ]; then
   if [ -z "${RECORD_ID}" ]; then
@@ -34,7 +40,13 @@ if [ "${ACTION}" = "delete" ]; then
     exit 0
   fi
   echo "==> Eliminando registro A ${NAME} (${RECORD_ID})"
-  curl -sS -X DELETE "${auth[@]}" "${API}/zones/${ZONE}/dns_records/${RECORD_ID}" | jq '.success'
+  RESPONSE=$(curl -fsS -X DELETE "${auth[@]}" "${API}/zones/${ZONE}/dns_records/${RECORD_ID}")
+  if ! jq -e '.success == true' >/dev/null <<<"${RESPONSE}"; then
+    echo "❌ Cloudflare no confirmó la eliminación de ${NAME}:" >&2
+    jq -c '.errors // .' <<<"${RESPONSE}" >&2
+    exit 1
+  fi
+  echo "✅ Registro A ${NAME} eliminado."
   exit 0
 fi
 
@@ -48,14 +60,20 @@ BODY=$(jq -n \
 
 if [ -n "${RECORD_ID}" ]; then
   echo "==> Actualizando registro A ${NAME} → ${PUBLIC_IP}"
-  curl -sS -X PATCH "${auth[@]}" \
+  RESPONSE=$(curl -fsS -X PATCH "${auth[@]}" \
     --data "${BODY}" \
-    "${API}/zones/${ZONE}/dns_records/${RECORD_ID}" | jq '{success, result: .result.name}'
+    "${API}/zones/${ZONE}/dns_records/${RECORD_ID}")
 else
   echo "==> Creando registro A ${NAME} → ${PUBLIC_IP}"
-  curl -sS -X POST "${auth[@]}" \
+  RESPONSE=$(curl -fsS -X POST "${auth[@]}" \
     --data "${BODY}" \
-    "${API}/zones/${ZONE}/dns_records" | jq '{success, result: .result.name}'
+    "${API}/zones/${ZONE}/dns_records")
 fi
 
-echo "✅ Cloudflare configurado: https://${NAME}"
+if ! jq -e '.success == true' >/dev/null <<<"${RESPONSE}"; then
+  echo "❌ Cloudflare no confirmó la escritura del registro ${NAME}:" >&2
+  jq -c '.errors // .' <<<"${RESPONSE}" >&2
+  exit 1
+fi
+
+echo "✅ Cloudflare configurado: ${NAME} → ${PUBLIC_IP}"

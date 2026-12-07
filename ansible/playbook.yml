@@ -8,16 +8,26 @@
   hosts: all
   become: true
   vars:
-    allowed_tcp_ports: [22, 80, 443, 5900, 5901]
+    allowed_tcp_ports: [22, 80, 443]
     deploy_dir: /opt/avior
     dockerhub_username: "{{ lookup('env', 'DOCKERHUB_USERNAME') | default('tinivalda', true) }}"
     frontend_image: "{{ dockerhub_username }}/avior-web:latest"
     backend_image: "{{ dockerhub_username }}/avior-api:latest"
-    vnc_password: "{{ lookup('env', 'VNC_PASSWORD') | default('avior-vnc-2026', true) }}"
-    postgres_password: "{{ lookup('env', 'POSTGRES_PASSWORD') | default('avior-postgres-2026', true) }}"
-    jwt_secret: "{{ lookup('env', 'JWT_SECRET') | default('avior-jwt-secret-2026', true) }}"
+    vnc_password: "{{ lookup('env', 'VNC_PASSWORD') }}"
+    postgres_password: "{{ lookup('env', 'POSTGRES_PASSWORD') }}"
+    jwt_secret: "{{ lookup('env', 'JWT_SECRET') }}"
 
   tasks:
+    - name: Validar secretos de despliegue
+      ansible.builtin.assert:
+        that:
+          - vnc_password | length >= 8
+          - postgres_password | length >= 16
+          - jwt_secret | length >= 32
+        fail_msg: >-
+          Define VNC_PASSWORD (mínimo 8 caracteres), POSTGRES_PASSWORD
+          (mínimo 16) y JWT_SECRET (mínimo 32) en los secretos del entorno.
+
     - name: Actualizar índices de paquetes
       ansible.builtin.apt:
         update_cache: true
@@ -69,14 +79,14 @@
 
     # ---------------- Firewall (UFW) ----------------
     - name: Permitir puertos en UFW
-      ansible.builtin.ufw:
+      community.general.ufw:
         rule: allow
         port: "{{ item }}"
         proto: tcp
       loop: "{{ allowed_tcp_ports }}"
 
     - name: Habilitar UFW con política por defecto deny
-      ansible.builtin.ufw:
+      community.general.ufw:
         state: enabled
         policy: deny
 
@@ -99,11 +109,11 @@
         sed -i 's|^-A INPUT -j REJECT --reject-with icmp-host-prohibited|# &|' /etc/iptables/rules.v4 || true
       changed_when: false
 
-    - name: Asegurar reglas ACCEPT para SSH, HTTP, HTTPS y VNC
+    - name: Asegurar reglas ACCEPT para SSH, HTTP y HTTPS
       ansible.builtin.shell: >
         iptables -C INPUT -p tcp --dport {{ item }} -j ACCEPT 2>/dev/null ||
         iptables -A INPUT -p tcp --dport {{ item }} -j ACCEPT
-      loop: [22, 80, 443, 5900, 5901]
+      loop: [22, 80, 443]
       changed_when: false
 
     - name: Recargar UFW para consolidar las reglas
@@ -165,7 +175,7 @@
           [Service]
           User=ubuntu
           Type=forking
-          ExecStart=/usr/bin/vncserver :1 -localhost no -SecurityTypes VncAuth -PasswordFile /home/ubuntu/.vnc/passwd -geometry 1280x800
+          ExecStart=/usr/bin/vncserver :1 -localhost yes -SecurityTypes VncAuth -PasswordFile /home/ubuntu/.vnc/passwd -geometry 1280x800
           ExecStop=/usr/bin/vncserver -kill :1
           Restart=on-failure
 
