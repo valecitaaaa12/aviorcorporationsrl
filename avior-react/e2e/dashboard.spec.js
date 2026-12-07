@@ -52,7 +52,7 @@ test.describe('Panel del administrador', () => {
   test('muestra los reportes académicos', async ({ page }) => {
     await page.getByRole('link', { name: 'Reportes' }).click();
     await expect(page.getByText('Estudiantes por carrera')).toBeVisible();
-    await expect(page.getByText('Asistencia promedio')).toBeVisible();
+    await expect(page.getByText('Asistencia promedio').first()).toBeVisible();
   });
 
   test('muestra los anuncios publicados', async ({ page }) => {

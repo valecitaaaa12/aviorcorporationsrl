@@ -43,9 +43,13 @@ test.describe('Sitio institucional AVIOR', () => {
   test('el formulario de contacto confirma el envío', async ({ page }) => {
     await page.goto('/contacto');
     await page.locator('input[name="nombre"]').fill('Estudiante de Prueba');
+    await page.locator('input[name="telefono"]').fill('+591 70000000');
     await page.locator('input[name="email"]').fill('prueba@avior.edu.bo');
+    await page.locator('select[name="carrera"]').selectOption({ label: 'Tripulante de Cabina (TCP)' });
+    await page.locator('select[name="sede"]').selectOption({ label: 'La Paz' });
     await page.locator('textarea[name="mensaje"]').fill('Deseo información sobre la carrera de piloto.');
-    await page.getByRole('button', { name: /Enviar/i }).click();
+    await page.locator('input[name="consentimiento"]').check();
+    await page.getByRole('button', { name: /Enviar solicitud/i }).click();
     await expect(page.getByText(/Solicitud enviada/i)).toBeVisible();
   });
 
