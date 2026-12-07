@@ -819,7 +819,7 @@
 }
 
 /* ============================================================
-   Nosotros — layout con imágenes
+   Nosotros ï¿½ layout con imï¿½genes
    ============================================================ */
 .nosotros-intro-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 44px; align-items: center; margin-bottom: 48px; }
 .nosotros-intro-text h3 { font-size: 1.45rem; font-weight: 900; margin-bottom: 16px; }
@@ -850,17 +850,40 @@
 }
 
 /* ============================================================
-   Formulario — validación, honeypot, consentimiento
+   Formulario ï¿½ validaciï¿½n, honeypot, consentimiento
    ============================================================ */
 .form-error { display: block; color: #e05252; font-size: 0.75rem; margin-top: 4px; }
 .form-desc  { color: var(--texto-muted); font-size: 0.85rem; margin-bottom: 18px; }
-.form-check { display: flex; flex-direction: column; gap: 4px; }
-.check-label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 0.82rem; color: var(--texto-muted); line-height: 1.5; }
-.check-label input[type="checkbox"] { margin-top: 3px; accent-color: var(--guindo); flex-shrink: 0; min-width: 16px; min-height: 16px; }
+.form-check { margin-bottom: 16px; }
+.check-label {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  align-items: start;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 0.82rem;
+  color: var(--texto-muted);
+  line-height: 1.6;
+  padding: 12px 14px;
+  background: var(--negro-soft, #111114);
+  border: 1px solid var(--negro-border, #2a2a2e);
+  border-radius: var(--radius-sm, 6px);
+  transition: border-color 0.2s;
+}
+.check-label:hover { border-color: var(--guindo); }
+.check-label input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  accent-color: var(--guindo);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.check-label span { display: block; }
 .sede-contacto-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 10px; }
 
 /* ============================================================
-   Accesibilidad — Carrusel mejorado
+   Accesibilidad ï¿½ Carrusel mejorado
    ============================================================ */
 @media (prefers-reduced-motion: reduce) {
   .carousel-track { transition: none; }
@@ -887,7 +910,7 @@
 .carousel-pause:hover { background: var(--guindo); }
 
 /* ============================================================
-   SEO/Schema — datos estructurados (ocultos visualmente)
+   SEO/Schema ï¿½ datos estructurados (ocultos visualmente)
    ============================================================ */
 .sr-only {
   position: absolute;
@@ -898,7 +921,7 @@
   border: 0;
 }
 
-/* Botones táctiles mínimo 44px */
+/* Botones tï¿½ctiles mï¿½nimo 44px */
 .nav-links > li > a,
 .btn,
 .carousel-btn,
