@@ -21,14 +21,14 @@
 }
 .nav-inner { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .nav-logo { display: flex; align-items: center; gap: 12px; text-decoration: none; }
-.nav-logo-img { height: 48px; width: auto; object-fit: contain; display: block; filter: brightness(1.05); }
+.nav-logo-img { height: 46px; width: auto; object-fit: contain; display: block; filter: brightness(0) invert(1); }
 .nav-logo-text { display: flex; flex-direction: column; line-height: 1.15; }
 .nav-logo-text strong { font-size: 1.22rem; font-weight: 900; letter-spacing: 3px; }
 .nav-logo-text span { font-size: 0.66rem; color: var(--texto-muted); letter-spacing: 2px; text-transform: uppercase; }
 
 /* Footer logo */
 .footer-logo-link { display: inline-block; margin-bottom: 14px; }
-.footer-logo-img { height: 54px; width: auto; object-fit: contain; display: block; filter: brightness(1.05); }
+.footer-logo-img { height: 50px; width: auto; object-fit: contain; display: block; filter: brightness(0) invert(1); }
 
 .nav-links { display: flex; align-items: center; gap: 4px; }
 .nav-links > li { position: relative; }

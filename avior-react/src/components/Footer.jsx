@@ -10,7 +10,7 @@ export default function Footer() {
         <div className="footer-grid">
             <div className="footer-brand">
               <Link to="/" className="footer-logo-link">
-                <img src="/imagenes/logo.jpg" alt="AVIOR Corporation S.R.L." className="footer-logo-img" />
+                <img src="/imagenes/logo.png" alt="AVIOR Corporation S.R.L." className="footer-logo-img" />
               </Link>
             <p>
               Centro de Instrucción de Aeronáutica Civil certificado por la DGAC Bolivia.

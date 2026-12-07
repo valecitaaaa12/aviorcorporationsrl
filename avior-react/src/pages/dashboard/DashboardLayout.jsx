@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Routes, Route, Navigate, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth, useData } from '../../context/AppContext.jsx';
-import { Logo, Icon } from '../../components/ui.jsx';
+import { Icon } from '../../components/ui.jsx';
 import { initials, rolLabel } from '../../utils/helpers.js';
 
 import Inicio from './modules/Inicio.jsx';
@@ -109,11 +109,7 @@ export default function DashboardLayout() {
       {/* ===== Sidebar ===== */}
       <aside className={`sidebar ${open ? 'open' : ''}`}>
         <div className="sidebar-header">
-          <Logo size={38} />
-          <div className="sidebar-brand">
-            <strong>AVIOR</strong>
-            <span>Sistema Académico</span>
-          </div>
+          <img src="/imagenes/logo.png" alt="AVIOR" className="sidebar-logo-img" />
           <button className="sidebar-close" onClick={() => setOpen(false)} aria-label="Cerrar menú">
             <Icon name="close" size={18} />
           </button>

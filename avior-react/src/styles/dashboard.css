@@ -35,7 +35,7 @@
 .login-back-top { display: inline-block; font-size: 0.78rem; color: var(--texto-muted); margin-bottom: 22px; }
 .login-back-top:hover { color: var(--guindo-bright); }
 .login-logo { text-align: center; margin-bottom: 26px; }
-.login-logo h1 { font-size: 1.9rem; font-weight: 900; letter-spacing: 6px; margin-top: 12px; }
+.login-logo-img { height: 90px; width: auto; object-fit: contain; display: block; margin: 0 auto 10px; }
 .login-logo p { font-size: 0.76rem; color: var(--texto-muted); letter-spacing: 1px; text-transform: uppercase; }
 
 .login-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 5px; background: var(--negro-soft); border: 1px solid var(--negro-border); border-radius: var(--radius-sm); margin-bottom: 24px; }
@@ -73,11 +73,12 @@
   height: 100vh;
   transition: transform 0.3s ease;
 }
-.sidebar-header { display: flex; align-items: center; gap: 11px; padding: 20px 18px; border-bottom: 1px solid var(--negro-border); }
+.sidebar-header { display: flex; align-items: center; justify-content: space-between; gap: 11px; padding: 20px 18px; border-bottom: 1px solid var(--negro-border); }
+.sidebar-logo-img { height: 40px; width: auto; object-fit: contain; display: block; filter: brightness(0) invert(1); flex: 1; }
 .sidebar-brand { display: flex; flex-direction: column; line-height: 1.2; }
 .sidebar-brand strong { font-size: 1.05rem; font-weight: 900; letter-spacing: 3px; }
 .sidebar-brand span { font-size: 0.62rem; color: var(--texto-muted); letter-spacing: 1.4px; text-transform: uppercase; }
-.sidebar-close { display: none; margin-left: auto; color: var(--texto-muted); }
+.sidebar-close { display: none; color: var(--texto-muted); }
 
 .sidebar-user { display: flex; align-items: center; gap: 12px; padding: 18px; border-bottom: 1px solid var(--negro-border); }
 .user-avatar {

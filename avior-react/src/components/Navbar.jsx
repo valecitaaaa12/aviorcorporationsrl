@@ -29,7 +29,7 @@ export default function Navbar() {
     <nav className={`navbar ${scrolled ? 'scrolled' : ''}`}>
       <div className="container nav-inner">
         <Link to="/" className="nav-logo">
-          <img src="/imagenes/logo.jpg" alt="AVIOR Corporation S.R.L." className="nav-logo-img" />
+          <img src="/imagenes/logo.png" alt="AVIOR Corporation S.R.L." className="nav-logo-img" />
         </Link>
 
         <ul className={`nav-links ${open ? 'open' : ''}`}>

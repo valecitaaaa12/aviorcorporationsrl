@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AppContext.jsx';
-import { Logo, Icon } from '../components/ui.jsx';
+import { Icon } from '../components/ui.jsx';
 
 const DEMOS = {
   admin: ['admin@avior.edu.bo', 'admin123', 'Administrador'],
@@ -46,9 +46,8 @@ export default function Login() {
         <Link to="/" className="login-back-top">← Volver al sitio institucional</Link>
 
         <div className="login-logo">
-          <Logo size={64} />
-          <h1>AVIOR</h1>
-          <p>Centro de Instrucción Aeronáutica Civil</p>
+          <img src="/imagenes/logo.png" alt="AVIOR Corporation S.R.L." className="login-logo-img" />
+          <p>Aula Virtual — Sistema Académico</p>
         </div>
 
         <div className="login-tabs">
