@@ -26,6 +26,9 @@ jobs:
       - name: Instalar Ansible Core
         run: python -m pip install --disable-pip-version-check 'ansible-core==2.19.2'
 
+      - name: Instalar colecciones Ansible del proyecto
+        run: ansible-galaxy collection install -r ansible/requirements.yml
+
       - name: Validar sintaxis de todos los scripts Bash
         shell: bash
         run: |
@@ -36,7 +39,9 @@ jobs:
           done < <(find scripts -type f -name '*.sh' -print0)
 
       - name: Validar sintaxis del playbook Ansible
-        run: ansible-playbook --syntax-check -i ansible/inventory.ini ansible/playbook.yml
+        run: |
+          printf '[avior]\nlocalhost ansible_connection=local\n' > /tmp/avior-inventory.ini
+          ansible-playbook --syntax-check -i /tmp/avior-inventory.ini ansible/playbook.yml
 
   backend-tests:
     name: Backend · unitarias e integración (PostgreSQL real)

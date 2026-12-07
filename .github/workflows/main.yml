@@ -364,6 +364,9 @@ jobs:
       - name: Instalar Ansible
         run: pip install ansible
 
+      - name: Instalar colecciones Ansible del proyecto
+        run: ansible-galaxy collection install -r ansible/requirements.yml
+
       - name: Preparar llave SSH
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
