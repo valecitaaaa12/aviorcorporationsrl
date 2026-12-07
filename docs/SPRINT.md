@@ -1,142 +1,41 @@
-# 🏃 Sprint 1 — AVIOR Corporation
+# Sprint 1 — AVIOR Proyecto Integrador
 
-## 📅 Duración
-**Fecha inicio:** 27 de septiembre de 2026  
-**Fecha fin:** 4 de octubre de 2026  
-**Duración:** 1 semana
+## Marco de fechas
 
----
+- Inicio del proyecto: marzo de 2026 (según indicación de la responsable).
+- Borrador: 30 de noviembre de 2026.
+- Revisión preliminar: 3 de diciembre de 2026.
+- Presentación final: 7 de diciembre de 2026.
 
-## 🎯 Objetivo del Sprint
-Desarrollar el sitio web institucional y sistema académico básico para AVIOR Corporation SRL, incluyendo página principal, autenticación y dashboard funcional.
+## Estado registrado en Jira — 7 de diciembre de 2026
 
----
+Jira confirmó el inicio de **AVIOR Sprint 1** el 7 de diciembre de 2026. El sprint incluye estas historias, todas asignadas a Iamvalentinavalda (Natalia Valentina Valda Ibáñez):
 
-## 📋 Historias de Usuario
+| Jira | Historia | Estimación del plan | Estado al iniciar |
+|---|---|---:|---|
+| AVIOR-2 | HU-01 Acceso institucional por rol | 5 puntos | Por hacer |
+| AVIOR-3 | HU-02 Catálogo de carreras y sedes | 5 puntos | Por hacer |
+| AVIOR-11 | HU-10 Panel personalizado por rol | 5 puntos | Por hacer |
+| **Total** | **3 historias** | **15 puntos** | **0 completados** |
 
-### AVIOR-001: Sitio Institucional
-**Como** visitante del sitio web  
-**Quiero** ver información sobre la escuela, carreras y sedes  
-**Para** decidir si quiero estudiar allí
+Las 10 historias restantes (AVIOR-4 a AVIOR-10 y AVIOR-12 a AVIOR-14) siguen en backlog. Jira muestra 15 puntos pendientes y 0 completados. Las tres historias continúan Por hacer.
 
-**Criterios de aceptación:**
-- [x] Página principal con hero atractivo
-- [x] Sección de carreras (Piloto Civil, TCP, EOV)
-- [x] Sección de sedes (La Paz, Cochabamba, Tarija, Sucre)
-- [x] Formulario de contacto
-- [x] Diseño responsive
+### Objetivo
 
-**Estado:** ✅ Completado  
-**Rama:** `feature/AVIOR-001-sitio-institucional`
+Entregar y validar acceso por rol, catálogo de carreras y sedes, y panel personalizado por rol, manteniendo criterios de aceptación y pruebas asociados a cada HU.
 
----
+### Fechas y burndown
 
-### AVIOR-002: Sistema de Autenticación
-**Como** usuario del sistema  
-**Quiero** iniciar sesión con diferentes roles  
-**Para** acceder a funcionalidades según mi rol
+El sprint se inició y cierra el 7 de diciembre de 2026, fecha de presentación final. El burndown del informe es una **proyección**: Jira no registra historias completadas ni puntos quemados. El valor inicial previsto y registrado es 15 puntos.
 
-**Criterios de aceptación:**
-- [x] Formulario de login con email y contraseña
-- [x] Roles: Admin, Instructor, Estudiante
-- [x] Validación de credenciales
-- [x] Mensajes de error apropiados
-- [x] Persistencia de sesión
+El cronograma original de sprints incluido en el informe es una propuesta académica; no debe interpretarse como actividad histórica de Jira. Sprint 2 y Sprint 3 permanecen como propuestas no iniciadas.
 
-**Estado:** ✅ Completado  
-**Rama:** `feature/AVIOR-002-sistema-autenticacion`
+## Verificación relacionada
 
----
-
-### AVIOR-003: Dashboard Académico
-**Como** usuario autenticado  
-**Quiero** ver un panel de control según mi rol  
-**Para** gestionar estudiantes, cursos y calificaciones
-
-**Criterios de aceptación:**
-- [x] Dashboard con sidebar de navegación
-- [x] Módulos según rol (Admin, Instructor, Estudiante)
-- [x] Tablas de estudiantes y cursos
-- [x] Estadísticas básicas
-- [x] Cierre de sesión
-
-**Estado:** ✅ Completado  
-**Rama:** `feature/AVIOR-003-dashboard-academico`
-
----
-
-### AVIOR-004: Páginas Secundarias
-**Como** visitante  
-**Quiero** navegar a páginas detalladas de cada sección  
-**Para** obtener información completa
-
-**Criterios de aceptación:**
-- [x] Página de carreras detallada
-- [x] Página de contacto
-- [x] Página "Nosotros"
-- [x] Página de sedes
-- [x] Navegación funcional entre páginas
-
-**Estado:** ✅ Completado  
-**Rama:** `feature/AVIOR-004-paginas-secundarias`
-
----
-
-### AVIOR-005: Mejoras UX/UI
-**Como** usuario del sistema  
-**Quiero** una experiencia de usuario fluida y atractiva  
-**Para** navegar sin dificultades
-
-**Criterios de aceptancia:**
-- [x] Animaciones suaves (fade-in, hover)
-- [x] Diseño responsive (móvil, tablet, desktop)
-- [x] Iconos y emojis para mejorar legibilidad
-- [x] Paleta de colors consistente
-- [ ] Mejoras de accesibilidad (pendiente)
-
-**Estado:** 🔄 En progreso  
-**Rama:** `feature/AVIOR-005-mejoras-ux`
-
----
-
-## 📊 Burndown Chart (Estimado)
-
-| Historia | Puntos | Estado |
-|---------|--------|--------|
-| AVIOR-001 | 8 | ✅ |
-| AVIOR-002 | 5 | ✅ |
-| AVIOR-003 | 8 | ✅ |
-| AVIOR-004 | 3 | ✅ |
-| AVIOR-005 | 3 | 🔄 |
-| **Total** | **27** | |
-
----
-
-## 🚀 Incremento del Sprint
-
-### Funcionalidades entregadas:
-1. ✅ Sitio web institucional completo
-2. ✅ Sistema de autenticación con 3 roles
-3. ✅ Dashboard académico funcional
-4. ✅ 5 páginas secundarias
-5. ✅ Diseño responsive y animaciones
-
-### Resultado del Sprint:
-**El sitio web está funcional y listo para ser presentado.**
-
----
-
-## 📝 Notas del Sprint
-
-- El proyecto se desarrolló utilizando Git Flow adaptado
-- Cada funcionalidad se desarrolló en una rama feature separada
-- Se utilizaron Pull Requests para integrar el código
-- Todas las historias están asociadas a JIRA
-
----
-
-## 🔗 Enlaces Importantes
-
-- **Repositorio GitHub:** https://github.com/valecitaaaa12/proyectointegrador
-- **JIRA:** https://vvalda549.atlassian.net
-- **Estrategia de ramificación:** [docs/BRANCHING.md](./BRANCHING.md)
+- Pruebas unitarias backend: 64 aprobadas.
+- Pruebas de integración backend: 26 aprobadas y 5 omitidas por ausencia de PostgreSQL local.
+- Pruebas frontend: 35 aprobadas; compilación de producción aprobada.
+- E2E: no ejecutadas localmente, ya que Docker Engine no permite acceso desde este entorno.
+- OCI: VNC 5900–5901 retirado de la Security List pública y verificado; SSH 22, HTTP 80 y HTTPS 443 siguen permitidos.
+- Dominio: avior.com.bo no está registrado en NIC Bolivia. El registro, pago y aceptación contractual corresponden al titular legal; Cloudflare no puede activar el dominio antes de la delegación.
+- GitHub: commit `a16197d572ccf1a947904e1ef31523ae33ee4094` publicado en `codex/avior-entregables-2026-12`; no se verificó una ejecución de Actions para ese push.
