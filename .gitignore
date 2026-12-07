@@ -54,3 +54,5 @@ blob-report/
 
 # Ansible
 ansible/inventory.ini
+
+work/
