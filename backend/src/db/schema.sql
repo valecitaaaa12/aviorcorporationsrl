@@ -117,3 +117,25 @@ CREATE INDEX IF NOT EXISTS idx_usuarios_rol ON usuarios (rol);
 CREATE INDEX IF NOT EXISTS idx_inscripciones_estudiante ON inscripciones (estudiante_id);
 CREATE INDEX IF NOT EXISTS idx_notas_estudiante ON notas (estudiante_id);
 CREATE INDEX IF NOT EXISTS idx_entregas_estudiante ON entregas (estudiante_id);
+
+CREATE TABLE IF NOT EXISTS preinscripciones (
+  id          SERIAL PRIMARY KEY,
+  nombre      TEXT NOT NULL,
+  telefono    TEXT,
+  email       TEXT NOT NULL,
+  carrera     TEXT,
+  sede        TEXT,
+  mensaje     TEXT,
+  estado      TEXT NOT NULL DEFAULT 'nuevo' CHECK (estado IN ('nuevo','contactado','inscrito','descartado')),
+  creado_en   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_preinscripciones_estado ON preinscripciones (estado);
+
+CREATE TABLE IF NOT EXISTS tokens_reset (
+  id          SERIAL PRIMARY KEY,
+  usuario_id  INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  token       TEXT NOT NULL UNIQUE,
+  expira_en   TIMESTAMPTZ NOT NULL,
+  usado       BOOLEAN NOT NULL DEFAULT FALSE,
+  creado_en   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

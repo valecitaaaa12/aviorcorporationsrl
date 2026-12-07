@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import PageHero from '../components/PageHero.jsx';
 import Carousel from '../components/Carousel.jsx';
+import SEO from '../components/SEO.jsx';
 import { Reveal, Icon } from '../components/ui.jsx';
 import { CARRERAS, ESPECIALIZACIONES } from '../data/initialData.js';
 import { GALERIA_TCP, GALERIA_PILOTO } from '../data/galeria.js';
@@ -29,6 +30,7 @@ export default function Carreras() {
 
   return (
     <main>
+      <SEO title="Carreras" description="Piloto Civil Comercial (30 meses, 200 hrs vuelo), Tripulante de Cabina TCP (12 meses) y Despachador de Vuelo EOV (9 meses). Certificados DGAC Bolivia RAB 141." url="/carreras" />
       <PageHero
         breadcrumb="Carreras"
         title="Nuestras"

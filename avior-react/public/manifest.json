@@ -1,0 +1,33 @@
+{
+  "name": "AVIOR Corporation S.R.L.",
+  "short_name": "AVIOR",
+  "description": "Centro de Instrucción de Aeronáutica Civil — Bolivia",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0a0a",
+  "theme_color": "#8B0000",
+  "orientation": "portrait-primary",
+  "lang": "es-BO",
+  "icons": [
+    { "src": "/imagenes/logo.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/imagenes/logo.png", "sizes": "512x512", "type": "image/png" }
+  ],
+  "categories": ["education"],
+  "screenshots": [],
+  "shortcuts": [
+    {
+      "name": "Aula Virtual",
+      "short_name": "Aula",
+      "description": "Acceder al sistema académico",
+      "url": "/login",
+      "icons": [{ "src": "/imagenes/logo.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Carreras",
+      "short_name": "Carreras",
+      "description": "Ver carreras disponibles",
+      "url": "/carreras",
+      "icons": [{ "src": "/imagenes/logo.png", "sizes": "192x192" }]
+    }
+  ]
+}

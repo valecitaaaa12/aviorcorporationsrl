@@ -848,3 +848,62 @@
 @media (max-width: 520px) {
   .nosotros-fotos-grid { grid-template-columns: 1fr 1fr; }
 }
+
+/* ============================================================
+   Formulario — validación, honeypot, consentimiento
+   ============================================================ */
+.form-error { display: block; color: #e05252; font-size: 0.75rem; margin-top: 4px; }
+.form-desc  { color: var(--texto-muted); font-size: 0.85rem; margin-bottom: 18px; }
+.form-check { display: flex; flex-direction: column; gap: 4px; }
+.check-label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 0.82rem; color: var(--texto-muted); line-height: 1.5; }
+.check-label input[type="checkbox"] { margin-top: 3px; accent-color: var(--guindo); flex-shrink: 0; min-width: 16px; min-height: 16px; }
+.sede-contacto-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 10px; }
+
+/* ============================================================
+   Accesibilidad — Carrusel mejorado
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  .carousel-track { transition: none; }
+  .carousel-btn, .carousel-dot { transition: none; }
+}
+.carousel-btn:focus-visible, .carousel-dot:focus-visible {
+  outline: 2px solid var(--guindo-bright);
+  outline-offset: 2px;
+}
+.carousel-pause {
+  position: absolute;
+  top: 12px; right: 14px;
+  width: 32px; height: 32px;
+  display: grid; place-items: center;
+  background: rgba(8,8,9,.55);
+  color: #fff;
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: 50%;
+  font-size: 0.8rem;
+  cursor: pointer;
+  z-index: 3;
+  transition: var(--trans);
+}
+.carousel-pause:hover { background: var(--guindo); }
+
+/* ============================================================
+   SEO/Schema — datos estructurados (ocultos visualmente)
+   ============================================================ */
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  border: 0;
+}
+
+/* Botones táctiles mínimo 44px */
+.nav-links > li > a,
+.btn,
+.carousel-btn,
+.sidebar-item,
+.tipo-btn {
+  min-height: 44px;
+}
+.carousel-dot { min-width: 20px; min-height: 20px; }

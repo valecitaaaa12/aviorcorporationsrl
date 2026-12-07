@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Reveal, SectionTitle, Icon } from '../components/ui.jsx';
 import Carousel from '../components/Carousel.jsx';
+import SEO from '../components/SEO.jsx';
 import { SEDES, CARRERAS, ESPECIALIZACIONES } from '../data/initialData.js';
 import { GALERIA, GALERIA_HERO } from '../data/galeria.js';
 
@@ -63,7 +64,18 @@ const NORMAS = [
 export default function Home() {
   return (
     <main>
-      {/* ================= HERO ================= */}
+      <SEO
+        title="Inicio — Escuela de Aviación Bolivia"
+        description="AVIOR Corporation S.R.L. — La escuela de aviación más grande de Bolivia. Piloto Civil, Tripulante de Cabina y Despachador de Vuelo. 4 sedes. Certificados DGAC RAB 141."
+        url="/"
+        keywords="escuela aviación Bolivia, piloto civil Bolivia, tripulante cabina, TCP Bolivia, AVIOR Corporation"
+      />
+      <SEO
+        title="Inicio"
+        description="AVIOR Corporation S.R.L. — La escuela de aviación más grande de Bolivia. Carreras de Piloto Civil, Tripulante de Cabina y Despachador de Vuelo. Certificados DGAC RAB 141."
+        url="/"
+        keywords="escuela aviación Bolivia, piloto civil Bolivia, tripulante cabina, TCP Bolivia, AVIOR"
+      />
       <section className="hero" id="inicio">
         <div className="hero-grid" />
         <div className="hero-glow" />

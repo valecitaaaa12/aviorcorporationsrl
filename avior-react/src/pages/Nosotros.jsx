@@ -1,5 +1,6 @@
 import PageHero from '../components/PageHero.jsx';
 import Carousel from '../components/Carousel.jsx';
+import SEO from '../components/SEO.jsx';
 import { Reveal, SectionTitle, Icon } from '../components/ui.jsx';
 import { GALERIA_NOSOTROS } from '../data/galeria.js';
 
@@ -29,6 +30,7 @@ const NORMAS = [
 export default function Nosotros() {
   return (
     <main>
+      <SEO title="Conócenos" description="Conoce la historia, misión, visión y valores de AVIOR Corporation S.R.L., la escuela de aviación más grande de Bolivia con más de 15 años formando pilotos y tripulantes." url="/nosotros" />
       <PageHero
         breadcrumb="Conócenos"
         title="Sobre"

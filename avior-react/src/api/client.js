@@ -187,4 +187,20 @@ export function normalizarDb(db = {}) {
   return salida;
 }
 
+/* ---- Preinscripción pública (sin token) ---- */
+export function preinscribir(data) {
+  return request('/preinscripcion', { method: 'POST', body: data, auth: false });
+}
+
+/* ---- Recuperar contraseña (sin token) ---- */
+export function forgotPassword(email) {
+  return request('/auth/forgot-password', { method: 'POST', body: { email }, auth: false });
+}
+export function resetPassword(token, password) {
+  return request('/auth/reset-password', { method: 'POST', body: { token, password }, auth: false });
+}
+export function changePassword(password_actual, password_nuevo) {
+  return request('/auth/change-password', { method: 'POST', body: { password_actual, password_nuevo } });
+}
+
 export { request };

@@ -5,6 +5,8 @@
 const express = require('express');
 const cors = require('cors');
 const authRouter = require('./routes/auth');
+const passwordRouter = require('./routes/password');
+const preinscripcionRouter = require('./routes/preinscripcion');
 const dbRouter = require('./routes/db');
 const r = require('./routes/recursos');
 
@@ -24,6 +26,8 @@ app.get('/api/health', (req, res) => {
 });
 
 app.use('/api/auth', authRouter);
+app.use('/api/auth', passwordRouter);
+app.use('/api/preinscripcion', preinscripcionRouter);
 app.use('/api/db', dbRouter);
 app.use('/api/usuarios', r.usuarios);
 app.use('/api/cursos', r.cursos);
