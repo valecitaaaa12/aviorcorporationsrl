@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Logo, Icon } from './ui.jsx';
+import { Icon } from './ui.jsx';
 
 const CARRERAS_DD = [
   { slug: 'piloto-civil', icon: 'plane', nombre: 'Piloto Civil', meta: '30 meses · 200 hrs vuelo' },
@@ -29,11 +29,7 @@ export default function Navbar() {
     <nav className={`navbar ${scrolled ? 'scrolled' : ''}`}>
       <div className="container nav-inner">
         <Link to="/" className="nav-logo">
-          <Logo size={44} />
-          <div className="nav-logo-text">
-            <strong>AVIOR</strong>
-            <span>Corporation S.R.L.</span>
-          </div>
+          <img src="/imagenes/logo.jpg" alt="AVIOR Corporation S.R.L." className="nav-logo-img" />
         </Link>
 
         <ul className={`nav-links ${open ? 'open' : ''}`}>

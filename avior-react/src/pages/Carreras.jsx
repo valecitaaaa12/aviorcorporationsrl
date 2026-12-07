@@ -1,13 +1,25 @@
 import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import PageHero from '../components/PageHero.jsx';
+import Carousel from '../components/Carousel.jsx';
 import { Reveal, Icon } from '../components/ui.jsx';
 import { CARRERAS, ESPECIALIZACIONES } from '../data/initialData.js';
+import { GALERIA_TCP, GALERIA_PILOTO } from '../data/galeria.js';
+
+// Fotos por carrera
+const FOTOS = {
+  'piloto-civil': GALERIA_PILOTO,
+  tcp:            GALERIA_TCP,
+  eov: [
+    { src: '/imagenes/avior34.jpeg', alt: 'Visita aeropuerto Tarija EOV', caption: 'Visita Aeropuerto Tarija', sub: 'Estudiantes EOV · Tarija' },
+    { src: '/imagenes/avior9.jpeg',  alt: 'Aeropuerto Alcantari Sucre',   caption: 'Aeropuerto Alcantari',    sub: 'Estudiantes EOV · Sucre' },
+    { src: '/imagenes/avior11.jpeg', alt: 'Aeropuerto El Alto La Paz',     caption: 'Aeropuerto El Alto',      sub: 'Estudiantes EOV · La Paz' },
+  ],
+};
 
 export default function Carreras() {
   const location = useLocation();
 
-  // Desplazamiento a la sección del hash (#piloto-civil, #tcp, #eov, #especializaciones)
   useEffect(() => {
     const hash = location.hash.replace('#', '');
     if (!hash) return;
@@ -26,6 +38,7 @@ export default function Carreras() {
 
       <section className="section">
         <div className="container">
+
           {/* Índice rápido */}
           <div className="carreras-index">
             {CARRERAS.map((c) => (
@@ -38,41 +51,53 @@ export default function Carreras() {
             </a>
           </div>
 
-          {CARRERAS.map((c, i) => (
-            <div key={c.slug} id={c.slug}>
-              <Reveal className={`carrera-detalle ${i % 2 ? 'reverse' : ''}`}>
-                <div className="carrera-visual">
-                  <div className="carrera-visual-icon"><Icon name={c.icono} size={54} /></div>
-                  <h3>{c.nombre}</h3>
-                  <div className="carrera-stats-side">
-                    {c.stats.map((s) => (
-                      <div key={s.label} className="cs-item"><strong>{s.valor}</strong><span>{s.label}</span></div>
-                    ))}
+          {CARRERAS.map((c, i) => {
+            const fotos = FOTOS[c.slug] || [];
+            return (
+              <div key={c.slug} id={c.slug}>
+                <Reveal className={`carrera-detalle ${i % 2 ? 'reverse' : ''}`}>
+                  {/* Visual: carrusel si hay fotos, si no icono */}
+                  <div className="carrera-visual">
+                    {fotos.length > 0 ? (
+                      <Carousel slides={fotos} interval={3800} className="carrera-carousel" />
+                    ) : (
+                      <>
+                        <div className="carrera-visual-icon"><Icon name={c.icono} size={54} /></div>
+                        <h3>{c.nombre}</h3>
+                      </>
+                    )}
+                    <div className="carrera-stats-side">
+                      {c.stats.map((s) => (
+                        <div key={s.label} className="cs-item"><strong>{s.valor}</strong><span>{s.label}</span></div>
+                      ))}
+                    </div>
                   </div>
-                </div>
-                <div className="carrera-detalle-info">
-                  <span className="badge">{c.codigo}</span>
-                  <h2>{c.nombre}</h2>
-                  <p className="carrera-lead">{c.lead}</p>
-                  <p className="carrera-desc">{c.desc}</p>
-                  <h4 className="subtitulo-fases">Fases del programa</h4>
-                  <div className="fases-grid">
-                    {c.fases.map((f) => (
-                      <div key={f.nombre} className="fase-item">
-                        <div className="fase-num">{f.n}</div>
-                        <div><strong>{f.nombre}</strong><p>{f.desc}</p></div>
-                      </div>
-                    ))}
+
+                  {/* Info */}
+                  <div className="carrera-detalle-info">
+                    <span className="badge">{c.codigo}</span>
+                    <h2>{c.nombre}</h2>
+                    <p className="carrera-lead">{c.lead}</p>
+                    <p className="carrera-desc">{c.desc}</p>
+                    <h4 className="subtitulo-fases">Fases del programa</h4>
+                    <div className="fases-grid">
+                      {c.fases.map((f) => (
+                        <div key={f.nombre} className="fase-item">
+                          <div className="fase-num">{f.n}</div>
+                          <div><strong>{f.nombre}</strong><p>{f.desc}</p></div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="carrera-actions">
+                      <Link to="/contacto" className="btn btn-primary">Inscribirme ahora</Link>
+                      <Link to="/contacto" className="btn btn-outline">Solicitar información</Link>
+                    </div>
                   </div>
-                  <div className="carrera-actions">
-                    <Link to="/contacto" className="btn btn-primary">Inscribirme ahora</Link>
-                    <Link to="/contacto" className="btn btn-outline">Solicitar información</Link>
-                  </div>
-                </div>
-              </Reveal>
-              {i < CARRERAS.length - 1 && <div className="carrera-separator" />}
-            </div>
-          ))}
+                </Reveal>
+                {i < CARRERAS.length - 1 && <div className="carrera-separator" />}
+              </div>
+            );
+          })}
 
           {/* Especializaciones */}
           <div id="especializaciones" className="sub-block">
@@ -95,6 +120,7 @@ export default function Carreras() {
               ))}
             </div>
           </div>
+
         </div>
       </section>
     </main>

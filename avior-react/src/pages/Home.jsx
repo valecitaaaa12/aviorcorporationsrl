@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Reveal, SectionTitle, Icon } from '../components/ui.jsx';
 import Carousel from '../components/Carousel.jsx';
 import { SEDES, CARRERAS, ESPECIALIZACIONES } from '../data/initialData.js';
-import { GALERIA, GALERIA_DESTACADA } from '../data/galeria.js';
+import { GALERIA, GALERIA_HERO } from '../data/galeria.js';
 
 /* ---- Contador animado del hero ---- */
 function Counter({ to, suffix = '' }) {
@@ -309,7 +309,7 @@ export default function Home() {
             subtitle="Conoce AVIOR Corporation a través de imágenes: formación, simuladores, graduaciones y vida estudiantil."
           />
           <Reveal>
-            <Carousel slides={GALERIA_DESTACADA} interval={4500} />
+            <Carousel slides={GALERIA_HERO} interval={4500} />
           </Reveal>
           <Reveal delay={90} className="galeria-grid" style={{ marginTop: 18 }}>
             {GALERIA.map((g) => (

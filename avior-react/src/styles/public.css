@@ -20,10 +20,15 @@
   padding: 9px 0;
 }
 .nav-inner { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-.nav-logo { display: flex; align-items: center; gap: 12px; }
+.nav-logo { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+.nav-logo-img { height: 48px; width: auto; object-fit: contain; display: block; filter: brightness(1.05); }
 .nav-logo-text { display: flex; flex-direction: column; line-height: 1.15; }
 .nav-logo-text strong { font-size: 1.22rem; font-weight: 900; letter-spacing: 3px; }
 .nav-logo-text span { font-size: 0.66rem; color: var(--texto-muted); letter-spacing: 2px; text-transform: uppercase; }
+
+/* Footer logo */
+.footer-logo-link { display: inline-block; margin-bottom: 14px; }
+.footer-logo-img { height: 54px; width: auto; object-fit: contain; display: block; filter: brightness(1.05); }
 
 .nav-links { display: flex; align-items: center; gap: 4px; }
 .nav-links > li { position: relative; }
@@ -811,4 +816,35 @@
   .hero-stats { grid-template-columns: 1fr 1fr; }
   .search-input { min-width: 0; width: 100%; }
   .hero-actions .btn { width: 100%; }
+}
+
+/* ============================================================
+   Nosotros — layout con imágenes
+   ============================================================ */
+.nosotros-intro-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 44px; align-items: center; margin-bottom: 48px; }
+.nosotros-intro-text h3 { font-size: 1.45rem; font-weight: 900; margin-bottom: 16px; }
+.nosotros-intro-text p { color: var(--texto-muted); line-height: 1.75; margin-bottom: 12px; }
+.nosotros-intro-img { border-radius: var(--radius-lg); overflow: hidden; border: 1px solid var(--negro-border); aspect-ratio: 4/3; }
+.nosotros-intro-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.trayectoria-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 44px; align-items: start; }
+.trayectoria-img { border-radius: var(--radius-lg); overflow: hidden; border: 1px solid var(--negro-border); }
+.trayectoria-img img { width: 100%; display: block; object-fit: cover; aspect-ratio: 4/3; }
+.img-caption { padding: 10px 14px; font-size: 0.78rem; color: var(--texto-muted); background: var(--negro-card); text-align: center; }
+
+.nosotros-fotos-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.nosotros-foto { border-radius: var(--radius); overflow: hidden; border: 1px solid var(--negro-border); aspect-ratio: 4/3; }
+.nosotros-foto img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s ease; }
+.nosotros-foto:hover img { transform: scale(1.05); }
+
+/* Carrusel dentro de carrera */
+.carrera-carousel { border-radius: var(--radius-lg); aspect-ratio: 4/3 !important; }
+.carrera-visual { display: flex; flex-direction: column; gap: 18px; }
+
+@media (max-width: 1024px) {
+  .nosotros-intro-grid, .trayectoria-grid { grid-template-columns: 1fr; }
+  .nosotros-fotos-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 520px) {
+  .nosotros-fotos-grid { grid-template-columns: 1fr 1fr; }
 }

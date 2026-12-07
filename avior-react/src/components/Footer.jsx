@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Logo, Icon } from './ui.jsx';
+import { Icon } from './ui.jsx';
 import { SEDES } from '../data/initialData.js';
 
 export default function Footer() {
@@ -8,14 +8,10 @@ export default function Footer() {
       <div className="footer-glow" />
       <div className="container">
         <div className="footer-grid">
-          <div className="footer-brand">
-            <div className="nav-logo">
-              <Logo size={46} />
-              <div className="nav-logo-text">
-                <strong>AVIOR</strong>
-                <span>Corporation S.R.L.</span>
-              </div>
-            </div>
+            <div className="footer-brand">
+              <Link to="/" className="footer-logo-link">
+                <img src="/imagenes/logo.jpg" alt="AVIOR Corporation S.R.L." className="footer-logo-img" />
+              </Link>
             <p>
               Centro de Instrucción de Aeronáutica Civil certificado por la DGAC Bolivia.
               Formando los profesionales de la aviación desde hace más de 15 años.
