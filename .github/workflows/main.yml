@@ -18,6 +18,10 @@ concurrency:
   group: main-infra
   cancel-in-progress: false
 
+permissions:
+  contents: read
+  actions: read
+
 env:
   DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
 
@@ -142,6 +146,7 @@ jobs:
         with:
           context: ./backend
           file: ./backend/Dockerfile
+          platforms: linux/amd64,linux/arm64
           push: true
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/avior-api:latest
@@ -157,6 +162,7 @@ jobs:
         with:
           context: ./avior-react
           file: ./avior-react/Dockerfile
+          platforms: linux/amd64,linux/arm64
           push: true
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/avior-web:latest
@@ -181,11 +187,15 @@ jobs:
     needs: [backend-tests, frontend-tests, e2e-tests, publish]
     if: |
       always() && !cancelled() &&
-      needs.backend-tests.result == 'success' &&
-      needs.frontend-tests.result == 'success' &&
-      needs.e2e-tests.result == 'success' &&
-      (needs.publish.result == 'success' ||
-       (needs.publish.result == 'skipped' && inputs.accion == 'destruir'))
+      (
+        inputs.accion == 'destruir' ||
+        (
+          needs.backend-tests.result == 'success' &&
+          needs.frontend-tests.result == 'success' &&
+          needs.e2e-tests.result == 'success' &&
+          needs.publish.result == 'success'
+        )
+      )
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -216,25 +226,46 @@ jobs:
           chmod 600 oci_api_key.pem
 
       - name: Recuperar state de la última ejecución
-        continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
           mkdir -p state
           RUN_ID=$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=terraform-state&per_page=1" \
-            --jq '.artifacts[0].workflow_run.id // empty' 2>/dev/null || true)
+            --jq '.artifacts[0].workflow_run.id // empty')
           if [ -n "$RUN_ID" ]; then
             echo "Descargando state del run $RUN_ID"
-            gh run download "$RUN_ID" -n terraform-state -D state 2>/dev/null || true
-            if [ -f state/terraform.tfstate ]; then
-              cp state/terraform.tfstate terraform.tfstate
+            gh run download "$RUN_ID" -n terraform-state -D state
+            if [ ! -s state/terraform.tfstate ]; then
+              echo "::error::El artifact existe, pero no contiene terraform.tfstate. Se detiene para evitar crear recursos duplicados."
+              exit 1
             fi
+            cp state/terraform.tfstate terraform.tfstate
           else
             echo "No hay state previo; se parte de cero."
           fi
 
       - name: Terraform init
         run: terraform init -input=false
+
+      - name: Preservar el shape y capacidad registrados en Terraform
+        run: |
+          set -euo pipefail
+          if terraform state list | grep -Fxq 'oci_core_instance.avior'; then
+            INSTANCE_STATE=$(terraform state show -no-color oci_core_instance.avior)
+            INSTANCE_SHAPE=$(printf '%s\n' "$INSTANCE_STATE" | sed -n 's/^[[:space:]]*shape[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
+            if [ -n "$INSTANCE_SHAPE" ]; then
+              echo "TF_VAR_instance_shape=$INSTANCE_SHAPE" >> "$GITHUB_ENV"
+              echo "Shape existente conservado: $INSTANCE_SHAPE"
+            fi
+            if [[ "$INSTANCE_SHAPE" == *Flex ]]; then
+              SHAPE_CONFIG=$(printf '%s\n' "$INSTANCE_STATE" | sed -n '/^[[:space:]]*shape_config {/,/^  }/p')
+              OCPUS=$(printf '%s\n' "$SHAPE_CONFIG" | sed -n 's/^[[:space:]]*ocpus[[:space:]]*=[[:space:]]*\([0-9.]*\).*/\1/p' | head -n 1)
+              MEMORY=$(printf '%s\n' "$SHAPE_CONFIG" | sed -n 's/^[[:space:]]*memory_in_gbs[[:space:]]*=[[:space:]]*\([0-9.]*\).*/\1/p' | head -n 1)
+              [ -z "$OCPUS" ] || echo "TF_VAR_instance_ocpus=$OCPUS" >> "$GITHUB_ENV"
+              [ -z "$MEMORY" ] || echo "TF_VAR_instance_memory_in_gbs=$MEMORY" >> "$GITHUB_ENV"
+            fi
+          fi
 
       - name: Terraform apply
         if: steps.accion.outputs.accion == 'desplegar'
@@ -248,8 +279,8 @@ jobs:
           TF_VAR_ssh_public_key: ${{ secrets.SSH_PUBLIC_KEY }}
         run: |
           # Oracle suele responder "Out of host capacity" en horas pico.
-          # Si ya existe una instancia, se aplica sin cambiar de shape.
-          # Si no existe, se prueba una lista de shapes y se reintenta cada minuto.
+          # Si ya existe una instancia, se conserva su shape desde el state.
+          # Las instancias nuevas solo usan shapes Always Free.
           intentar() {
             echo "==> Intento con shape=$1 (${2} OCPU / ${3} GB)"
             if TF_VAR_instance_shape="$1" TF_VAR_instance_ocpus="$2" TF_VAR_instance_memory_in_gbs="$3" \
@@ -271,9 +302,6 @@ jobs:
             echo "========== Ronda $ronda de 15 =========="
             intentar "VM.Standard.E2.1.Micro" 1 1 && exit 0
             intentar "VM.Standard.A1.Flex"  1 6 && exit 0
-            intentar "VM.Standard.E4.Flex"  1 1 && exit 0
-            intentar "VM.Standard.E3.Flex"  1 1 && exit 0
-            intentar "VM.Standard.E5.Flex"  1 1 && exit 0
             echo "Sin capacidad en esta ronda; esperando 60 s..."
             sleep 60
           done
@@ -295,7 +323,8 @@ jobs:
           if [ -f terraform.tfstate ]; then
             terraform destroy -auto-approve -input=false
           else
-            echo "No hay state: la infraestructura ya no existe."
+            echo "::error::No se recuperó el state de Terraform. No es posible confirmar la destrucción de OCI."
+            exit 1
           fi
 
       - name: Publicar IP pública

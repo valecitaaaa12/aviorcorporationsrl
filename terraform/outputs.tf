@@ -8,6 +8,21 @@ output "instance_id" {
   value       = oci_core_instance.avior.id
 }
 
+output "instance_shape" {
+  description = "Shape actual de la instancia"
+  value       = oci_core_instance.avior.shape
+}
+
+output "instance_ocpus" {
+  description = "OCPUs configuradas para la instancia"
+  value       = var.instance_ocpus
+}
+
+output "instance_memory_in_gbs" {
+  description = "Memoria configurada para la instancia"
+  value       = var.instance_memory_in_gbs
+}
+
 output "vcn_id" {
   value = oci_core_vcn.avior.id
 }

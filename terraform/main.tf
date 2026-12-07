@@ -97,16 +97,6 @@ resource "oci_core_security_list" "public" {
     }
   }
 
-  # VNC
-  ingress_security_rules {
-    source   = "0.0.0.0/0"
-    protocol = "6"
-    tcp_options {
-      min = 5900
-      max = 5901
-    }
-  }
-
   # ICMP (ping / path MTU)
   ingress_security_rules {
     source   = "0.0.0.0/0"
@@ -169,9 +159,9 @@ resource "oci_core_subnet" "private" {
 # ------------------------------------------------------------
 resource "oci_core_instance" "avior" {
   compartment_id      = var.compartment_ocid
-  availability_domain  = data.oci_identity_availability_domains.ads.availability_domains[var.availability_domain_index].name
-  display_name         = var.vm_display_name
-  shape                = var.instance_shape
+  availability_domain = data.oci_identity_availability_domains.ads.availability_domains[var.availability_domain_index].name
+  display_name        = var.vm_display_name
+  shape               = var.instance_shape
 
   # Los shapes Flex (A1.Flex, E4.Flex) requieren shape_config
   dynamic "shape_config" {
