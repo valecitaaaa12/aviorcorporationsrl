@@ -224,16 +224,20 @@ bash scripts/cloudflare-dns.sh delete   # al destruir
 | Elemento | Valor |
 | --- | --- |
 | URL por IP | `http://147.15.104.68` |
-| Dominio | `avior.com.bo` (registro A proxied en Cloudflare) |
+| URL temporal | `http://147.15.104.68.sslip.io` |
+| Dominio | `avior.com.bo` (zona y registro A proxied en Cloudflare; pendiente de registro en NIC Bolivia) |
 | API | `http://147.15.104.68/api/health` |
 | VNC | `147.15.104.68:5901` |
 | Región OCI | `sa-saopaulo-1` |
 | Shape desplegado | `VM.Standard.E3.Flex` (1 OCPU / 1 GB + swap 2 GB) |
 | Nameservers | `aleena.ns.cloudflare.com`, `carmelo.ns.cloudflare.com` |
 
-> **Delegación pendiente:** para que `avior.com.bo` resuelva en Internet hay que
-> registrar el dominio en [NIC Bolivia](https://www.nic.bo) y configurar esos dos
-> nameservers. Mientras tanto el sitio funciona por la IP pública.
+> **Estado del dominio (verificado el 6/12/2026):** `avior.com.bo` aún **no está
+> registrado**; el whois de NIC Bolivia devuelve “Nombre de dominio no
+> registrado”. La zona y el registro A ya existen en Cloudflare. Para activarlo
+> hay que registrarlo en [NIC Bolivia](https://www.nic.bo) (Bs 280/año) y
+> asignar los dos nameservers. Mientras tanto el sitio funciona por IP y por la
+> URL temporal. Ver [`docs/DOMINIO.md`](docs/DOMINIO.md).
 
 ---
 
