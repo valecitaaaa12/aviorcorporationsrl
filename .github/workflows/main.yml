@@ -50,8 +50,8 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 20
           cache: npm
@@ -70,8 +70,8 @@ jobs:
       run:
         working-directory: avior-react
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 20
           cache: npm
@@ -101,8 +101,8 @@ jobs:
       run:
         working-directory: avior-react
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 20
           cache: npm
@@ -134,7 +134,7 @@ jobs:
     if: github.event_name == 'push' || inputs.accion == 'desplegar'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
@@ -204,7 +204,7 @@ jobs:
       public_ip: ${{ steps.output.outputs.public_ip }}
       accion: ${{ steps.accion.outputs.accion }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.9.0
@@ -359,7 +359,7 @@ jobs:
     if: needs.terraform.outputs.accion == 'desplegar' && needs.terraform.outputs.public_ip != ''
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Instalar Ansible
         run: pip install ansible
@@ -431,7 +431,7 @@ jobs:
       (needs.configure.result == 'success' || needs.terraform.outputs.accion == 'destruir')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Crear/actualizar registro DNS
         if: needs.terraform.outputs.accion == 'desplegar'
